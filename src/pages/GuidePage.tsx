@@ -602,6 +602,12 @@ const GUIDE_EN: GuideArticle[] = [
     {heading: "Where to go next", paragraphs: ["Curriculum contains cohort-specific documents and a map of course relationships. Tools contains Degree Evaluation, the AI Assistant, and Course Reviews. The tutorial button in the navigation prioritizes help for the page you are viewing, with links to the full site walkthrough and Wiki."]},
     {heading: "Data and privacy", paragraphs: ["Local course records stay in the current browser. Export a backup before clearing site data or changing devices. Cloud features require signing in and choosing or creating a cloud plan. Keep exported files containing personal course information private."]},
   ]},
+  {id: "site-navigation", category: "Getting started", title: "Find your way around the site", summary: "Learn where the five main pages and shared controls are, and what the site restores after a refresh.", related: ["getting-started", "workspace", "settings", "help-system", "messages"], sections: [
+    {heading: "Where the five main pages are", paragraphs: ["On a PC, use the main navigation across the top. On a phone, use the five items along the bottom. The navigation changes the page; it does not automatically import course records from one tool into another.", "The five pages are Home, Curriculum, Workspace, Tools, and About Us. The current page is marked with a selected color or state. On a phone using the desktop-site option, follow the layout currently shown or switch the guide version with the device selector."], steps: ["Select a main navigation item to open that page. On a phone, the same destinations are in the bottom navigation.", "Within Curriculum, the document and map views are sections of the same page. Within Tools, Degree Evaluation, AI Assistant, and Course Reviews are separate subpages of Tools."]},
+    {heading: "What each page is for", paragraphs: ["Home introduces OfCourses and provides shortcuts to the main pages. Curriculum contains cohort-specific documents and a map of course structure. Workspace stores course history, lets you plan a target semester, and displays checks. Tools contains Degree Evaluation, the AI Assistant, and Course Reviews. About Us contains project information and feedback guidance."]},
+    {heading: "Other shared controls", paragraphs: ["The envelope opens site announcements and release notes. The account control opens sign-in and profile actions. Theme changes between light and dark appearance; the language control changes interface text; the device control selects the PC or mobile layout. The question-mark control opens the shared help entry, which prioritizes help for the current page and also links to the full guide.", "The envelope in the main navigation and the Messages control inside Course Reviews are separate: the first shows announcements for everyone, while the second shows account-specific Course Review notifications."]},
+    {heading: "What happens after a refresh", paragraphs: ["In the same browser tab, the site restores the last main page and usually the last Tools subpage. A new tab or cleared browser session may not retain that navigation state. Saved course records and display preferences use their own local or cloud storage; unsaved preselection changes, form drafts, and open dialogs may not survive a refresh. Save or export important changes first."]},
+  ]},
   {id: "workspace", category: "Workspace", title: "Workspace: record and plan courses", summary: "Use Course History, the preselection area, and the catalog to plan a semester.", related: ["getting-started", "degree", "ai-assistant"], sections: [
     {heading: "The three areas", paragraphs: ["Course History stores courses by semester; Pre-selected Courses is where you plan one target semester; the Course Catalog provides search, filters, and add actions. On phones, some areas become tabs or drawers, while their purpose stays the same."]},
     {heading: "Plan a semester", steps: ["Choose a target semester in the preselection area. The current semester is detected and shown by the page.", "Search the catalog or narrow it with available filters.", "Click “+” beside a course to add it. Use the matching remove action if you change your mind.", "Review conflict, credit, and course-group notices. The Recommend control adjusts catalog ordering based on your course history and can be turned off.", "Use the save control in the preselection area. When editing a saved semester, follow the page prompt to save changes or cancel editing."]},
@@ -668,6 +674,60 @@ const GUIDE_EN: GuideArticle[] = [
     {heading: "Degree Evaluation or AI cannot see my courses", paragraphs: ["Workspace, Degree Evaluation, and the AI Assistant manage their course-data links separately. Open each tool and check its own data panel and import status."]},
     {heading: "A phone is showing the desktop layout", paragraphs: ["A mobile browser's desktop-site mode can make the site detect a wide-screen layout. When the site detects a mismatch, choose the suggested device mode in the prompt, or change it manually in Settings."]},
   ]},
+  {id: "workspace-planning", category: "Workspace", title: "Choose a semester and save courses", summary: "Select a target semester, build a preselection, and save or revise a course record.", related: ["workspace", "workspace-search", "workspace-validation", "workspace-data"], sections: [
+    {heading: "Choose the target semester", paragraphs: ["The current semester shown near the top of Workspace is an automatic date and cohort reference. The target semester is the semester selected in Course Selection; courses you add and save are recorded under that target. These two semesters can differ."], steps: ["Open Workspace and find the semester selector in Course Selection. On a phone, open the Preselection drawer first. Choose the semester you want to plan and check the selected label before adding courses.", "Search the Catalog, check a course's name and code, and select the plus button. The course appears in Course Selection. This changes the unsaved preselection only; it does not yet add the course to Course History.", "Add or remove courses as needed. Search and filter settings affect only the Catalog view; courses already in Course Selection remain there."]},
+    {heading: "Review and save a new plan", paragraphs: ["Before saving, check the target semester, every course, the total course count, credits, and any red errors or amber notices. A normal save writes the plan to Course History; it does not submit an enrollment request to the university."], steps: ["Select Save to History in Course Selection. If the save succeeds, the courses appear on the matching semester card and the preselection clears.", "Open Course History and verify the semester, course count, and credit total. If a warning or confirmation appears, read it before continuing."]},
+    {heading: "Edit a saved semester", paragraphs: ["Use the pencil action on a semester card to load that semester into Course Selection. Changes remain pending until you save them. Removing an existing course during editing is only a pending removal; save to apply it, or cancel editing to discard the changes."], steps: ["Choose the pencil on the semester you want to revise. Confirm that the editing label names the intended semester.", "Add courses or remove existing ones, then save to update that same semester. To discard all pending edits, choose Cancel Editing and confirm.", "If you switch to editing another semester while changes are pending, choose whether to save, discard, or cancel the switch."]},
+    {heading: "Clear preselection or clear history", paragraphs: ["Clear in Course Selection removes only the current unsaved preselection. Clear beside Course History removes all saved semesters and custom courses after confirmation; this cannot be undone. Export a JSON backup in Plans before clearing saved history."]},
+  ]},
+  {id: "workspace-search", category: "Workspace", title: "Search, filter, and browse recommendations", summary: "Find courses by name or code, combine filters, and understand recommendation ordering.", related: ["workspace", "workspace-planning", "curriculum-map"], sections: [
+    {heading: "Search by name or course code", paragraphs: ["Search and filters change which courses are visible in the Catalog. They do not remove saved history or courses already in Course Selection."], steps: ["Enter part of a course name or code in the Catalog search field. The list narrows as you type. If nothing matches, shorten or clear the query.", "Check the course name and code in the result before selecting the plus button. A name alone may not distinguish similarly named courses."]},
+    {heading: "Combine filters", paragraphs: ["Every active condition applies together with the search query, so the result count can be smaller than expected. On mobile, open Search and Filters, adjust the conditions, then select Done; closing the panel does not clear them."], steps: ["Use Group or Category to narrow by a course group or category I, II, or III.", "Use Recommended Semester to show courses tagged for a semester in the site's catalog. This is reference data and does not guarantee the course will actually run in that semester.", "Choose a Module before filtering by subgroup A or B. Clear unneeded conditions, or restore them to Not set, when the list is unexpectedly empty."]},
+    {heading: "How recommendations affect ordering", paragraphs: ["When Recommend is on and no search or filter is active, the Catalog may reorder courses using saved course history, the selected target semester, and course relationships. This is a browsing aid, not a course-quality ranking or an eligibility decision. Search and filters take priority while active; clearing them restores recommendation ordering."]},
+    {heading: "Course details and adding a result", paragraphs: ["Course rows may show the name, code, credits, category, semester, module, or group. Select a course name or its details control to see available descriptions and relationship information. Selecting the plus button adds the course to the current preselection; see Choose a semester and save courses for the complete workflow."]},
+  ]},
+  {id: "workspace-validation", category: "Workspace", title: "Credits, prerequisites, and diagnostics", summary: "Read blocking errors, review warnings, and inspect checks across saved semesters.", related: ["workspace", "workspace-planning", "curriculum", "degree"], sections: [
+    {heading: "Read checks before saving", paragraphs: ["Workspace checks the current preselection against the selected cohort's course data. Preselection notices concern the target semester; the diagnostics area under Course History can review saved records across semesters. These checks help you spot possible issues but are not an enrollment or graduation audit."], steps: ["Expand or open a notice and read which course, semester, and rule it names. Recheck it after editing the course list.", "A red error usually blocks a normal save. If the page offers Save Anyway, it bypasses the Workspace check only; it does not request an exception from the university or fix the underlying data.", "Amber or yellow notices usually ask you to review a prerequisite, course relationship, or group condition. They may not block saving, but should not be ignored without checking the relevant curriculum and course details."]},
+    {heading: "Credit thresholds and semester checks", paragraphs: ["The current Workspace checks use cohort-dependent credit limits: 23 credits for first-year students, 27 for second-year students, and 30 for third- and fourth-year students. The minimum is 6 credits in ordinary fall and spring semesters and 0 for summer or pre-semester terms. These are application checks; verify your actual requirements against the curriculum version for your cohort."]},
+    {heading: "Read Course History diagnostics", paragraphs: ["The number beside Diagnostics counts currently detected errors and notices. Expand the area to see the related semesters and descriptions. A dismiss control hides that notice in this browser; it does not remove courses or resolve the issue, and there may not be a separate restore control."], steps: ["Open the semester named in a diagnostic and choose its pencil action to review the record.", "Correct the course or credit entry and save. Reopen Diagnostics to see whether the issue has cleared.", "If a notice concerns official requirements or a cross-module rule, compare it with the current curriculum document or ask the college for clarification."]},
+    {heading: "Prerequisites, exclusions, and course groups", paragraphs: ["A prerequisite is a course relationship recorded by the site's data; an exclusion may indicate that two courses cannot both count or may be alternatives; a choose-one group limits how courses are counted. The app can only check the relationships encoded in its current data. Recommended semester is a reference tag, not proof of actual offering or eligibility."]},
+  ]},
+  {id: "workspace-custom-courses", category: "Workspace", title: "Add a custom course", summary: "Record a course missing from the Catalog and understand how custom entries are stored.", related: ["workspace", "workspace-planning", "workspace-data", "degree"], sections: [
+    {heading: "When to use a custom course", paragraphs: ["Use Custom Courses in Course Selection when the Catalog does not contain an item you need to record. A custom entry helps with personal planning and totals; it does not become an official Catalog course and does not automatically receive a course code, group, prerequisite, or curriculum relationship."], steps: ["Open Workspace and find Custom Courses near the bottom of Course Selection. On a phone, open the Preselection drawer and scroll within it.", "Enter a course name and credits, choose an available property if needed, and select Add. The entry appears in the current target semester's preselection.", "Review the entry in the list. Use its remove action before saving if the name or credit value is wrong."]},
+    {heading: "Save and back up custom entries", paragraphs: ["A custom course becomes part of the saved semester when you save the preselection. It is included in the Workspace JSON export and in a cloud plan. If you clear all history or overwrite local data with a JSON file that does not contain it, the entry can be lost."], steps: ["After adding it, check its target semester and credits, then save the plan to Course History.", "Open Plans and export a JSON backup if you need to move the record to another browser or device."]},
+    {heading: "How tools treat custom courses", paragraphs: ["Custom entries may contribute to credit totals, but they do not contain the same course-group metadata as Catalog entries. Degree Evaluation or recommendation tools may therefore be unable to count them toward a specific module or requirement. Verify official recognition with the college."]},
+  ]},
+  {id: "workspace-data", category: "Accounts & data", title: "Local backups and cloud plans", summary: "Distinguish browser data, JSON backups, and account cloud plans; then export, import, or switch safely.", related: ["accounts", "workspace", "workspace-planning", "faq"], sections: [
+    {heading: "Three places course records can live", paragraphs: ["Workspace records are stored in the current browser unless you sign in and link a cloud plan. A JSON file is a portable backup you download and keep yourself. A cloud plan is stored with your account and can sync across devices when the page reports that synchronization is complete. These are separate storage locations."]},
+    {heading: "Export and import a JSON backup", steps: ["Open Plans beside Course History and find Local Backup (JSON file). Select Export to File to download the current history and custom courses.", "To restore, select Import from File and choose a JSON file exported by OfCourses. Review the preview before writing it into the browser.", "Merge adds missing terms and combines matching terms, removing duplicate courses. Overwrite replaces the current local history and custom courses with the file. Cancel leaves the current browser data unchanged.", "If you are unsure, cancel and export a backup of the current state first. A university enrollment file is not an OfCourses JSON backup and cannot be imported here."]},
+    {heading: "Use cloud plans", paragraphs: ["Cloud plans require an account sign-in. Plans can be created, renamed, selected, or deleted from the plan manager. Switching plans changes which course history Workspace displays; the page may save current edits before switching. Read the current plan name and synchronization status before choosing another plan."], steps: ["Sign in and open Plans. Confirm the current plan and whether it has unsynchronized changes.", "Choose or create a plan, then wait for the status to report that syncing has completed before using another device.", "If the page reports a conflict or unsaved changes, follow its prompt to resolve them before switching or refreshing."]},
+    {heading: "Moving data to another browser", paragraphs: ["Local browser storage does not move automatically to another device. Use a cloud plan and confirm sync, or export JSON on the original device and import it on the new one. Do not clear browser data until you have verified a backup or a completed cloud sync."]},
+  ]},
+  {id: "accounts", category: "Accounts & data", title: "Register, sign in, and manage your profile", summary: "Verify a Tsinghua email address, edit your nickname and cohort, and understand sign-out behavior.", related: ["workspace-data", "settings", "course-reviews", "curriculum"], sections: [
+    {heading: "Create an account or sign in", paragraphs: ["An account is needed for cloud plans and features such as publishing Course Reviews. Local Workspace planning remains available without signing in."], steps: ["Select Sign in or the account control in the navigation, then choose Register in the authentication dialog.", "Enter your Tsinghua email name and password, then follow the verification email instructions. Use the same email to sign in later.", "If you forget your password, use the reset link in the dialog and complete the email verification flow."]},
+    {heading: "Edit your nickname and cohort", paragraphs: ["After signing in, open the account menu from the navigation. You can change your display nickname and check the cohort associated with your account. Nicknames are limited to 10 characters."], steps: ["Choose the nickname field, enter a name within the limit, and save it.", "Check the cohort or year setting. Automatic detection uses recognizable information in the account email; you can select a listed cohort manually if needed.", "Changing the cohort may reload curriculum and course data. After the page returns, verify the year shown in Curriculum and confirm it matches your entry year."]},
+    {heading: "What happens to local data when you sign out", paragraphs: ["Signing out removes access to account-only cloud features, but it does not itself erase the Workspace data stored in this browser. The browser's local plan remains available here. To avoid confusion, check whether you are editing the local plan or a cloud plan before making changes."]},
+    {heading: "Protect your account", paragraphs: ["Do not share your password or email verification code. Exported JSON files may include course history and custom entries; keep them private. If account behavior differs from the on-screen instructions, check the current notice or contact the site owner using the About page."]},
+  ]},
+  {id: "settings", category: "Settings & display", title: "Language, theme, and device mode", summary: "Change the interface language, color theme, and PC or mobile layout, and handle version notices.", related: ["accounts", "help-system", "faq"], sections: [
+    {heading: "Find display settings", paragraphs: ["On PC, language, theme, and device-mode controls appear in the top navigation. On a phone, open the gear in the top bar to see the settings drawer. These preferences are saved in this browser."], steps: ["Select the language control to switch between Chinese and English. Most interface labels update immediately; course source names and official documents may remain in their original language.", "Select the theme control to switch between Light and Dark. Refreshing the page should keep the theme chosen in this browser.", "Choose PC or Mobile layout when you want a different page arrangement. A phone browser in desktop-site mode may still be detected as a phone; device detection and the selected page layout are separate states."]},
+    {heading: "Respond to a device-mode prompt", paragraphs: ["On first use, the site may detect that the physical device and the saved page mode differ and show a prompt. Choose the suggested layout or keep the current mode to close it. You can change the choice later in Settings."]},
+    {heading: "Refresh after a version update", paragraphs: ["The page periodically compares the version loaded in this browser with the server version. If a newer version is available, a notice offers a refresh action. Before refreshing, save any unsaved Workspace changes and confirm cloud sync has completed; unsent forms or drafts may be lost."]},
+  ]},
+  {id: "help-system", category: "Tutorials & help", title: "Choose between a walkthrough and the Wiki", summary: "Use the shared help entry for the current page, a quick start, or detailed instructions.", related: ["getting-started", "workspace", "curriculum", "tools-overview", "faq"], sections: [
+    {heading: "One help entry for the site", paragraphs: ["Select the question-mark control in the navigation to open the shared tutorial entry. It detects the current page and prioritizes its short interactive walkthrough and matching Wiki topic. The same dialog also links to the site-wide quick start and full Wiki."]},
+    {heading: "Use an interactive walkthrough while you work", paragraphs: ["The walkthrough highlights one area at a time and places a short card near it. Select Next to continue; the site may switch pages or Tools subpages when the next target is there. Close the card or end the walkthrough to stop. You can reopen it from the question-mark control."]},
+    {heading: "Use the Wiki for complete steps", paragraphs: ["The Wiki explains where a control is, what to do, what changes afterward, and what a status means. Use the topic list or search field to find another feature. Select an image to view it at full size; use the left and right arrow keys to browse images and Escape to close."]},
+  ]},
+  {id: "messages", category: "Messages & updates", title: "Site announcements and version updates", summary: "Read site-wide announcements, understand local read markers, and refresh safely when a new version is available.", related: ["settings", "course-reviews", "faq"], sections: [
+    {heading: "Open site-wide messages", paragraphs: ["The envelope in the navigation opens Site Messages for announcements and website updates. This is separate from the personal Inbox on the Course Reviews page. The badge counts messages not marked as read in this browser."], steps: ["Select the envelope to open the message panel. Select a title to expand its content; opening a message marks it as read.", "Select Mark all read to mark the listed messages as read at once. This changes only local read markers; it does not delete the announcements.", "Read markers are stored in this browser. Clearing site data or using another browser may reset them, while the announcement list itself comes from the site."]},
+    {heading: "Handle a new-version notice", paragraphs: ["The site checks for a newer server version when it opens and periodically while it is active. If the loaded version is old, a notice offers a refresh action. Before refreshing, save course edits and wait for cloud sync to finish."]},
+    {heading: "Course Review messages use another inbox", paragraphs: ["The Messages control inside Course Reviews opens account-specific notifications about review status and other account events. Sign-in may be required. Its read state and actions are separate from Site Messages."]},
+  ]},
+  {id: "about", category: "About & feedback", title: "About the project and send feedback", summary: "Read the project information and use the listed channels to report an issue or suggest a change.", related: ["help-system", "faq"], sections: [
+    {heading: "What the About page contains", paragraphs: ["About Us introduces the site and its development and provides feedback guidance. External links may open public articles or feedback documents in another browser tab."]},
+    {heading: "Prepare a useful report", paragraphs: ["When describing a problem, include the page, device mode, steps that led to it, the message shown, and what you expected to happen. For a curriculum or course-data issue, include the cohort version, course name or code, and document section if known."], steps: ["Use the feedback link or contact channel shown on the About page. Follow the instructions there; feedback may be handled in an external form rather than inside OfCourses.", "Before sharing a screenshot, hide personal information such as email addresses, verification codes, access tokens, and private course notes.", "For enrollment, credit recognition, or graduation decisions, confirm the rule with the college or academic-affairs office; a feedback report does not replace an official decision."]},
+  ]},
 ];
 
 interface Props {mobile: boolean; active: boolean; initialSection: string; onSectionChange: (section: string) => void;}
@@ -687,6 +747,76 @@ function sectionBlocks(section: GuideSection, device?: GuideDevice): GuideBlock[
         : null;
     return imageDevice === null || imageDevice === device;
   });
+}
+
+const GUIDE_EN_IMAGE_SECTION_DESTINATIONS: Partial<Record<GuideId, Record<number, number>>> = {
+  "getting-started": {1: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1},
+  curriculum: {0: 2},
+  "curriculum-map": {0: 2, 1: 2, 3: 2},
+  "tools-overview": {0: 2},
+  degree: {0: 1},
+  "ai-assistant": {0: 3},
+  "course-reviews": {0: 1, 2: 1, 4: 2, 5: 2, 6: 2},
+};
+
+const GUIDE_EN_BY_ID = new Map<GuideId, GuideArticle>(GUIDE_EN.map((article) => [article.id, article]));
+
+const GUIDE_EN_ARTICLES: GuideArticle[] = GUIDE_ZH.map((chineseArticle) => {
+  const englishArticle = GUIDE_EN_BY_ID.get(chineseArticle.id);
+  if (!englishArticle) {
+    return {
+      id: chineseArticle.id,
+      category: "Guide",
+      title: chineseArticle.id,
+      summary: "This topic is being prepared in English.",
+      sections: [],
+    };
+  }
+
+  const sections: GuideSection[] = englishArticle.sections.map((section) => {
+    const blocks: GuideBlock[] = sectionBlocks(section).filter((block) => block.type !== "image");
+    return {heading: section.heading, blocks};
+  });
+  chineseArticle.sections.forEach((sourceSection, sourceIndex) => {
+    const destinationMap = GUIDE_EN_IMAGE_SECTION_DESTINATIONS[chineseArticle.id];
+    const destinationIndex = destinationMap?.[sourceIndex] ?? Math.min(sourceIndex, sections.length - 1);
+    if (destinationIndex < 0) return;
+    const destination = sections[destinationIndex];
+    for (const block of sectionBlocks(sourceSection)) {
+      if (block.type === "image") destination.blocks = [...(destination.blocks ?? []), block];
+    }
+  });
+
+  return {...englishArticle, sections: sections.filter((section) => (section.blocks?.length ?? 0) > 0)};
+});
+
+function guideImageForView(image: GuideImage, articleId: GuideId, device: GuideDevice, zh: boolean): GuideImage {
+  if (zh) return image;
+  const caption = GUIDE_EN_IMAGE_CAPTIONS[image.filename] ?? image.caption;
+  const englishFile = device === "pc" ? GUIDE_EN_IMAGE_FILES[image.filename] : GUIDE_EN_MOBILE_IMAGE_FILES[image.filename];
+  const languageNote = englishFile
+    ? ""
+    : device === "mobile"
+      ? " (Chinese interface)"
+      : " (Chinese interface; English screenshot unavailable)";
+  const focus = GUIDE_EN_IMAGE_FOCUS[`${articleId}:${image.filename}`]
+    ?? GUIDE_EN_IMAGE_FOCUS[image.filename]
+    ?? image.focus
+    ?? GUIDE_IMAGE_FOCUS[image.filename];
+
+  return {
+    ...image,
+    caption: `${caption}${languageNote}`,
+    alt: `${caption}${languageNote}`,
+    src: englishFile ? `/wiki/${englishFile}` : undefined,
+    focus,
+  };
+}
+
+function guideBlocksForView(section: GuideSection, articleId: GuideId, device: GuideDevice, zh: boolean): GuideBlock[] {
+  return sectionBlocks(section, device).map((block) => block.type === "image"
+    ? {...block, image: guideImageForView(block.image, articleId, device, zh)}
+    : block);
 }
 
 function blockText(block: Exclude<GuideBlock, {type: "image"}>, device: GuideDevice): string {
@@ -776,11 +906,11 @@ function guideEntryText(id: GuideId, device: GuideDevice, zh: boolean): string |
 const GUIDE_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-account-entry-pc.png": {crop: {x: 3, y: 4, width: 94, height: 92}, boxes: [{x: 10, y: 14, width: 28, height: 8}], arrows: [{fromX: 52, fromY: 7, toX: 32, toY: 16}]},
   "wiki-account-entry-mobile.png": {crop: {x: 3, y: 11, width: 94, height: 72}, boxes: [{x: 9, y: 18, width: 29, height: 8}], arrows: [{fromX: 56, fromY: 14, toX: 31, toY: 19}]},
-  "wiki-site-messages-pc.png": {crop: {x: 10, y: 0, width: 66, height: 57}, boxes: [{x: 20, y: 3, width: 5, height: 8}, {x: 20, y: 11, width: 44, height: 36}], arrows: [{fromX: 28, fromY: 8, toX: 33, toY: 13}]},
+  "wiki-site-messages-pc.png": {crop: {x: 0, y: 0, width: 100, height: 65}, boxes: [{x: 20, y: 3, width: 5, height: 8}, {x: 20, y: 11, width: 44, height: 36}], arrows: [{fromX: 28, fromY: 8, toX: 33, toY: 13}]},
   "wiki-site-messages-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 51, y: 1, width: 8, height: 6}, {x: 0, y: 72, width: 100, height: 28}, {x: 79, y: 77, width: 17, height: 5}, {x: 5, y: 82, width: 90, height: 8}], arrows: [{fromX: 58, fromY: 7, toX: 56, toY: 74}]},
   "wiki-settings-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 18, width: 25, height: 64}, {x: 30, y: 18, width: 24, height: 64}, {x: 62, y: 18, width: 22, height: 64}]},
   "wiki-settings-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 30}, boxes: [{x: 0, y: 5, width: 100, height: 14}]},
-  "wiki-curriculum-docs-01-pc.png": {crop: {x: 10, y: 0, width: 90, height: 24}, boxes: [{x: 24, y: 7, width: 74, height: 4}], arrows: [{fromX: 17, fromY: 20, toX: 45, toY: 9}]},
+  "wiki-curriculum-docs-01-pc.png": {crop: {x: 0, y: 0, width: 100, height: 28}, boxes: [{x: 24, y: 7, width: 74, height: 4}], arrows: [{fromX: 17, fromY: 20, toX: 45, toY: 9}]},
   "wiki-curriculum-docs-02-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 34}, boxes: [{x: 3, y: 6, width: 94, height: 4}], arrows: [{fromX: 49, fromY: 3, toX: 49, toY: 7}]},
   "wiki-curriculum-map-list-pc.png": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 60, y: 1, width: 36, height: 6}, {x: 2, y: 7, width: 75, height: 10}]},
   "wiki-curriculum-map-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 36}, boxes: [{x: 49, y: 6, width: 45, height: 5}, {x: 2, y: 14, width: 94, height: 5}]},
@@ -793,7 +923,7 @@ const GUIDE_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-degree-source-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 66, width: 22, height: 22}], arrows: [{fromX: 34, fromY: 53, toX: 19, toY: 68}]},
   "wiki-degree-source-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 46}, boxes: [{x: 10, y: 29, width: 46, height: 5}], arrows: [{fromX: 79, fromY: 22, toX: 43, toY: 30}]},
   "wiki-course-reviews-pc.png": {crop: {x: 0, y: 0, width: 100, height: 42}, boxes: [{x: 14, y: 16, width: 65, height: 5}], arrows: [{fromX: 77, fromY: 34, toX: 75, toY: 20}]},
-  "wiki-course-reviews-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 80}, boxes: [{x: 2, y: 22, width: 74, height: 12}, {x: 2, y: 34, width: 96, height: 10}, {x: 2, y: 46, width: 96, height: 9}], arrows: [{fromX: 86, fromY: 43, toX: 77, toY: 50}]},
+  "wiki-course-reviews-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 80}, boxes: [{x: 2, y: 26, width: 96, height: 11}, {x: 2, y: 38, width: 96, height: 7}, {x: 2, y: 47, width: 96, height: 7}], arrows: [{fromX: 84, fromY: 44, toX: 91, toY: 50}]},
   "wiki-course-reviews-board-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 64, y: 10, width: 31, height: 20}, {x: 7, y: 31, width: 90, height: 52}], arrows: [{fromX: 62, fromY: 24, toX: 77, toY: 34}]},
   "wiki-course-reviews-board-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 67, y: 27, width: 29, height: 12}, {x: 6, y: 53, width: 90, height: 39}], arrows: [{fromX: 57, fromY: 37, toX: 74, toY: 58}]},
   "wiki-course-reviews-mine-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 3, y: 18, width: 94, height: 16}, {x: 3, y: 37, width: 94, height: 59}], arrows: [{fromX: 51, fromY: 34, toX: 51, toY: 40}]},
@@ -807,6 +937,99 @@ const GUIDE_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-help-entry-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 19, y: 15, width: 62, height: 53}], arrows: [{fromX: 89, fromY: 9, toX: 79, toY: 17}]},
   "wiki-help-entry-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 19, width: 92, height: 77}], arrows: [{fromX: 89, fromY: 10, toX: 91, toY: 21}]},
   "wiki-workspace-custom-course-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 35, width: 92, height: 59}], arrows: [{fromX: 18, fromY: 25, toX: 19, toY: 38}]},
+  "wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 67, y: 13, width: 28, height: 7}, {x: 75, y: 25, width: 19, height: 4}, {x: 1, y: 82, width: 28, height: 13}]},
+  "wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 54}, boxes: [{x: 31, y: 11, width: 20, height: 5}, {x: 10, y: 16, width: 80, height: 4}, {x: 49, y: 31, width: 40, height: 5}], arrows: [{fromX: 31, fromY: 26, toX: 67, toY: 32}]},
+  "wiki-04-plan-import-preview-pc.png": {crop: {x: 8, y: 5, width: 84, height: 84}, boxes: [{x: 28, y: 73, width: 8, height: 4}, {x: 34, y: 73, width: 8, height: 4}], arrows: [{fromX: 59, fromY: 51, toX: 32, toY: 73}]},
+  "wiki-04-plan-import-preview-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 96}, boxes: [{x: 6, y: 91, width: 20, height: 4}, {x: 27, y: 91, width: 20, height: 4}], arrows: [{fromX: 71, fromY: 70, toX: 16, toY: 92}]},
+};
+
+const GUIDE_EN_IMAGE_FILES: Record<string, string> = {
+  "wiki-01-home-pc.png": "wiki-01-home-pc-en.png",
+  "wiki-05-workspace-overview-pc.png": "wiki-05-workspace-overview-pc-en.png",
+  "wiki-workspace-search-pc.png": "wiki-05-workspace-overview-pc-en.png",
+  "wiki-workspace-custom-course-pc.png": "wiki-05-workspace-overview-pc-en.png",
+  "wiki-settings-pc.png": "wiki-01-home-pc-en.png",
+  "wiki-help-entry-pc.png": "wiki-01-home-pc-en.png",
+  "wiki-curriculum-docs-01-pc.png": "wiki-curriculum-docs-01-pc-en.png",
+  "wiki-tools-overview-pc.png": "wiki-tools-overview-pc-en.png",
+  "wiki-degree-source-pc.png": "wiki-tools-overview-pc-en.png",
+  "wiki-ai-assistant-pc.png": "wiki-ai-assistant-pc-en.png",
+};
+
+const GUIDE_EN_MOBILE_IMAGE_FILES: Record<string, string> = {
+  "wiki-02-home-mobile.png": "wiki-02-home-mobile-en.png",
+  "wiki-06-workspace-overview-mobile.png": "wiki-06-workspace-overview-mobile-en.png",
+  "wiki-workspace-search-mobile.png": "wiki-06-workspace-overview-mobile-en.png",
+  "wiki-curriculum-map-mobile.png": "wiki-curriculum-map-mobile-en.png",
+  "wiki-tools-overview-mobile.png": "wiki-tools-overview-mobile-en.png",
+  "wiki-degree-source-mobile.png": "wiki-tools-overview-mobile-en.png",
+  "wiki-ai-assistant-mobile.png": "wiki-ai-assistant-mobile-en.png",
+};
+
+const GUIDE_EN_IMAGE_CAPTIONS: Record<string, string> = {
+  "wiki-01-home-pc.png": "PC: Open Workspace from the home page.",
+  "wiki-02-home-mobile.png": "Mobile: Open Workspace from the bottom navigation.",
+  "wiki-05-workspace-overview-pc.png": "PC: Course History, Course Selection, and the Catalog.",
+  "wiki-06-workspace-overview-mobile.png": "Mobile: Switch between Course Selection and Course History.",
+  "wiki-03-plan-management-pc.png": "PC: Open Plans next to Course History.",
+  "wiki-03-plan-management-mobile.png": "Mobile: Open Plans and find the local JSON backup controls.",
+  "wiki-04-plan-import-preview-pc.png": "PC: Review import totals and choose merge or overwrite.",
+  "wiki-04-plan-import-preview-mobile.png": "Mobile: Choose merge or overwrite at the bottom of the import preview.",
+  "wiki-workspace-validation-pc.png": "PC: Check the target semester, save action, and Workspace diagnostics.",
+  "wiki-workspace-validation-mobile.png": "Mobile: Check the target semester, notices, credits, and save action.",
+  "wiki-workspace-search-pc.png": "PC: Find a course in the Catalog search field.",
+  "wiki-workspace-search-mobile.png": "Mobile: Open search and filters in the Catalog.",
+  "wiki-cloud-schemes-pc.png": "PC: Review local backup and cloud plan controls.",
+  "wiki-cloud-schemes-mobile.png": "Mobile: Review local backup and cloud plan controls.",
+  "wiki-account-entry-pc.png": "PC: Open the account and sign-in controls.",
+  "wiki-account-entry-mobile.png": "Mobile: Open the account and sign-in controls.",
+  "wiki-settings-pc.png": "PC: Language, theme, device mode, and help controls.",
+  "wiki-settings-mobile.png": "Mobile: Open display settings from the top bar.",
+  "wiki-help-entry-pc.png": "PC: Open the shared help entry from the navigation.",
+  "wiki-help-entry-mobile.png": "Mobile: Choose between the walkthrough and the Wiki.",
+  "wiki-site-messages-pc.png": "PC: Open the envelope to read site announcements.",
+  "wiki-site-messages-mobile.png": "Mobile: The envelope opens the site announcement panel.",
+  "wiki-about-page-pc.png": "PC: Read project information and find the feedback channel.",
+  "wiki-about-page-mobile.png": "Mobile: Read project information and find the feedback channel.",
+  "wiki-curriculum-docs-01-pc.png": "PC: Search curriculum documents and switch document tabs.",
+  "wiki-curriculum-docs-02-mobile.png": "Mobile: Search and browse curriculum documents.",
+  "wiki-curriculum-map-list-pc.png": "PC: Browse modules and groups in Curriculum Map.",
+  "wiki-curriculum-map-mobile.png": "Mobile: Switch map views and browse course groups.",
+  "wiki-curriculum-map-tree-pc.png": "PC: Explore the curriculum hierarchy in Tree view.",
+  "wiki-curriculum-map-relation-pc.png": "PC: Inspect course and group relationships.",
+  "wiki-tools-overview-pc.png": "PC: Find Degree Evaluation, AI Assistant, and Course Reviews.",
+  "wiki-tools-overview-mobile.png": "Mobile: Switch among the three Tools pages.",
+  "wiki-degree-source-pc.png": "PC: Link Workspace data or a cloud plan to Degree Evaluation.",
+  "wiki-degree-source-mobile.png": "Mobile: Choose a course-data source for Degree Evaluation.",
+  "wiki-ai-assistant-pc.png": "PC: Check the data source and accept the Terms before chatting.",
+  "wiki-ai-assistant-mobile.png": "Mobile: Check the data source and assistant controls.",
+  "wiki-course-reviews-pc.png": "PC: Search courses, browse the hot list, and read reviews.",
+  "wiki-course-reviews-mobile.png": "Mobile: Posting entry, hot list, search, and course index.",
+  "wiki-course-reviews-compose-pc.png": "PC: Complete the review form and submit it for moderation.",
+  "wiki-course-reviews-compose-mobile.png": "Mobile: Complete the review form and submit it for moderation.",
+  "wiki-course-reviews-mine-pc.png": "PC: Review your post statuses and manage your reviews.",
+  "wiki-course-reviews-mine-mobile.png": "Mobile: Review your post statuses and manage your reviews.",
+  "wiki-course-reviews-inbox-pc.png": "PC: Open the personal Course Reviews inbox.",
+  "wiki-course-reviews-inbox-mobile.png": "Mobile: Open the personal Course Reviews inbox.",
+};
+
+const GUIDE_EN_IMAGE_FOCUS: Record<string, GuideFocus> = {
+  "site-navigation:wiki-01-home-pc.png": {crop: {x: 0, y: 0, width: 100, height: 16}, boxes: [{x: 27, y: 1, width: 34, height: 4}], arrows: [{fromX: 22, fromY: 11, toX: 33, toY: 4}]},
+  "wiki-02-home-mobile.png": {crop: {x: 0, y: 78, width: 100, height: 22}, boxes: [{x: 40, y: 94, width: 20, height: 5}], arrows: [{fromX: 70, fromY: 87, toX: 50, toY: 95}]},
+  "wiki-06-workspace-overview-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 14, y: 90, width: 26, height: 4}, {x: 66, y: 90, width: 20, height: 4}]},
+  "wiki-workspace-search-mobile.png": {crop: {x: 0, y: 6, width: 100, height: 32}, boxes: [{x: 2, y: 16, width: 34, height: 3.5}], arrows: [{fromX: 69, fromY: 11, toX: 31, toY: 17}]},
+  "wiki-degree-source-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 42}, boxes: [{x: 10, y: 27, width: 30, height: 4}, {x: 42, y: 27, width: 31, height: 4}], arrows: [{fromX: 86, fromY: 21, toX: 56, toY: 29}]},
+  "wiki-ai-assistant-mobile.png": {crop: {x: 0, y: 3, width: 100, height: 65}, boxes: [{x: 7, y: 21, width: 86, height: 7}, {x: 31, y: 55, width: 36, height: 5}], arrows: [{fromX: 86, fromY: 16, toX: 51, toY: 56}]},
+  "wiki-01-home-pc.png": {crop: {x: 18, y: 25, width: 66, height: 55}, boxes: [{x: 41, y: 69, width: 10, height: 5}], arrows: [{fromX: 32, fromY: 62, toX: 44, toY: 70}]},
+  "wiki-05-workspace-overview-pc.png": {crop: {x: 0, y: 0, width: 100, height: 44}, boxes: [{x: 1, y: 7, width: 29, height: 6}, {x: 30, y: 7, width: 19, height: 6}, {x: 50, y: 7, width: 48, height: 6}]},
+  "wiki-workspace-search-pc.png": {crop: {x: 48, y: 5, width: 52, height: 29}, boxes: [{x: 54, y: 16, width: 17, height: 3}], arrows: [{fromX: 84, fromY: 11, toX: 68, toY: 17}]},
+  "wiki-workspace-custom-course-pc.png": {crop: {x: 25, y: 18, width: 33, height: 28}, boxes: [{x: 31, y: 28, width: 18, height: 10}], arrows: [{fromX: 25, fromY: 22, toX: 33, toY: 29}]},
+  "wiki-settings-pc.png": {crop: {x: 0, y: 0, width: 100, height: 14}, boxes: [{x: 80, y: 1, width: 6, height: 4}, {x: 86, y: 1, width: 6, height: 4}, {x: 92, y: 1, width: 5, height: 4}]},
+  "wiki-help-entry-pc.png": {crop: {x: 0, y: 0, width: 100, height: 18}, boxes: [{x: 97, y: 1, width: 2.5, height: 4}], arrows: [{fromX: 88, fromY: 10, toX: 98, toY: 4}]},
+  "wiki-curriculum-docs-01-pc.png": {crop: {x: 0, y: 0, width: 100, height: 25}, boxes: [{x: 41, y: 6, width: 57, height: 3}, {x: 41, y: 9, width: 42, height: 3.5}], arrows: [{fromX: 31, fromY: 19, toX: 51, toY: 8}]},
+  "wiki-tools-overview-pc.png": {crop: {x: 0, y: 0, width: 33, height: 31}, boxes: [{x: 1, y: 7, width: 11, height: 17}], arrows: [{fromX: 24, fromY: 4, toX: 10, toY: 10}]},
+  "wiki-degree-source-pc.png": {crop: {x: 7, y: 4, width: 92, height: 25}, boxes: [{x: 16, y: 19, width: 23, height: 4}], arrows: [{fromX: 58, fromY: 14, toX: 29, toY: 20}]},
+  "wiki-ai-assistant-pc.png": {crop: {x: 0, y: 5, width: 100, height: 48}, boxes: [{x: 16, y: 16, width: 78, height: 3}, {x: 49, y: 47, width: 13, height: 4}], arrows: [{fromX: 80, fromY: 26, toX: 56, toY: 48}]},
 };
 
 function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: GuideImage; imagePath: string; crop: boolean; onError?: () => void}) {
@@ -880,7 +1103,7 @@ function GuideScreenshot({guideImage, isDark, muted, zh, onOpen}: {guideImage: G
       </div>
       <figcaption className={`space-y-1 border-t px-3 py-2 text-xs ${isDark ? "border-white/10" : "border-gray-200"}`}>
         <span className={`block ${muted}`}>{guideImage.number}. {guideImage.caption}</span>
-        {failed && <code className={`block break-all text-[10px] ${isDark ? "text-white/35" : "text-gray-400"}`}>public/wiki/{guideImage.filename}</code>}
+        {failed && <code className={`block break-all text-[10px] ${isDark ? "text-white/35" : "text-gray-400"}`}>{guideImage.src ?? `/wiki/${guideImage.filename}`}</code>}
       </figcaption>
     </figure>
   );
@@ -891,14 +1114,22 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
   const {theme} = useAppTheme();
   const zh = locale === "zh";
   const isDark = theme === "dark";
-  const articles = zh ? GUIDE_ZH : GUIDE_EN;
+  const articles = zh ? GUIDE_ZH : GUIDE_EN_ARTICLES;
   const [tutorialVersion, setTutorialVersion] = useState<"follow" | GuideDevice>("follow");
   const guideDevice: GuideDevice = tutorialVersion === "follow" ? (mobile ? "mobile" : "pc") : tutorialVersion;
   const [selectedId, setSelectedId] = useState<GuideId>((initialSection as GuideId) || "getting-started");
   const [query, setQuery] = useState("");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const selected = articles.find((article) => article.id === selectedId) ?? articles[0];
-  const screenshots = selected.sections.flatMap((section) => sectionBlocks(section, guideDevice).flatMap((block) => block.type === "image" ? [block.image] : []));
+  const viewBlocksCache = new Map<GuideSection, GuideBlock[]>();
+  const blocksForView = (section: GuideSection) => {
+    const cached = viewBlocksCache.get(section);
+    if (cached) return cached;
+    const blocks = guideBlocksForView(section, selected.id, guideDevice, zh);
+    viewBlocksCache.set(section, blocks);
+    return blocks;
+  };
+  const screenshots = selected.sections.flatMap((section) => blocksForView(section).flatMap((block) => block.type === "image" ? [block.image] : []));
   const screenshotCount = screenshots.length;
   const isLightboxOpen = lightboxIndex !== null;
   const lightboxImage = lightboxIndex === null ? null : screenshots[lightboxIndex] ?? null;
@@ -1046,7 +1277,7 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
             {selected.sections.map((section) => (
               <section key={section.heading}>
                 <h3 className="mb-2 text-base font-semibold">{section.heading}</h3>
-                {renderBlocks(sectionBlocks(section, guideDevice), guideDevice)}
+                {renderBlocks(blocksForView(section), guideDevice)}
               </section>
             ))}
           </div>

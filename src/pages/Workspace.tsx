@@ -2761,7 +2761,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
                   onTouchStart={onFilterTouchStart}
                   onTouchMove={onFilterTouchMove}
                   onTouchEnd={onFilterTouchEnd}
-                  className={`fixed inset-y-0 left-0 z-50 w-[80vw] max-w-[320px] flex flex-col shadow-2xl touch-pan-y ${isDark ? "bg-[#16161f]" : "bg-white"}`}
+                  className={`fixed inset-y-0 left-0 z-50 w-[80vw] max-w-[320px] flex flex-col ${filtersCollapsed ? "shadow-none" : "shadow-2xl"} touch-pan-y ${isDark ? "bg-[#16161f]" : "bg-white"}`}
                   style={{
                     transition: filterDragging ? "none" : "transform 300ms ease-out",
                     transform: filtersCollapsed ? "translateX(-100%)" : `translateX(${filterTranslate}px)`,
