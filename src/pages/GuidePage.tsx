@@ -203,7 +203,7 @@ const GUIDE_ZH: GuideArticle[] = [
   {id: "workspace-validation", category: "工作台", title: "学分、先修与诊断提示", summary: "区分阻止普通保存的错误、仍需核对的提醒，以及跨学期诊断项。", related: ["workspace", "workspace-planning", "curriculum", "degree"], sections: [
     {heading: "保存前先读提示", blocks: [
       {type: "paragraph", text: "工作台会根据当前年级课程数据和已保存记录检查预选内容。预选区域的提示关注当前目标学期；历史记录区域的“诊断”关注已经保存的多个学期。检查结果用于帮助你发现可能的问题，不是教务系统的选课审核或书院的毕业审核。"},
-      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：预选课程、学分统计与先修提醒", alt: "PC 工作台中的目标学期、已选课程、学分下划线、保存按钮和先修诊断已标出", focus: {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 79.5, y: 9.3, width: 12, height: 3.8}, {x: 66.8, y: 15, width: 27.7, height: 3.5}, {x: 75.2, y: 27.5, width: 18.5, height: 3.4}, {x: 1.5, y: 82, width: 52, height: 13}], underlines: [{fromX: 66.8, fromY: 27.1, toX: 75.2, toY: 27.1}]} }},
+      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：预选课程、学分统计与先修提醒", alt: "PC 工作台中的目标学期、概率论与数理统计、学分下划线、保存按钮和先修诊断已标出", focus: {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 79.5, y: 9.3, width: 12, height: 3.8}, {x: 65.8, y: 13.4, width: 27, height: 3.1}, {x: 75.2, y: 27.5, width: 18.5, height: 3.4}, {x: 1.5, y: 82, width: 52, height: 13}], underlines: [{fromX: 66.8, fromY: 27.1, toX: 75.2, toY: 27.1}]} }},
       {type: "image", image: {number: "02", filename: "wiki-workspace-validation-mobile.png", caption: "手机：预选抽屉中的课程和学分统计", alt: "手机预选抽屉中的课程与保存按钮已框出，学分统计用细线标示", focus: {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 31, y: 11.4, width: 19, height: 3.8}, {x: 10, y: 16.7, width: 82, height: 3.3}, {x: 49, y: 31.4, width: 40.5, height: 3.5}], underlines: [{fromX: 10.5, fromY: 31.1, toX: 30.2, toY: 31.1}]} }},
     ]},
     {heading: "红色错误和黄色提醒有什么区别", blocks: [
@@ -1056,7 +1056,7 @@ const GUIDE_EN_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-degree-source-pc.png": {crop: {x: 7, y: 4, width: 92, height: 25}, boxes: [{x: 16, y: 19, width: 23, height: 4}], arrows: [{fromX: 58, fromY: 14, toX: 29, toY: 20}]},
   "wiki-ai-assistant-pc.png": {crop: {x: 0, y: 5, width: 100, height: 48}, boxes: [{x: 16, y: 16, width: 78, height: 3}, {x: 49, y: 47, width: 13, height: 4}], arrows: [{fromX: 80, fromY: 26, toX: 56, toY: 48}]},
   "getting-started:wiki-04-plan-import-preview-pc.png": {crop: {x: 15, y: 8, width: 70, height: 80}, boxes: [{x: 28.1, y: 73.4, width: 4.6, height: 3}, {x: 33.2, y: 73.4, width: 5.9, height: 3}]},
-  "workspace-validation:wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}, {x: 69.2, y: 30.8, width: 19, height: 3.6}, {x: 1.5, y: 88, width: 52, height: 10}], underlines: [{fromX: 62, fromY: 30.2, toX: 74.4, toY: 30.2}]},
+  "workspace-validation:wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}, {x: 62.5, y: 15, width: 21.5, height: 3.4}, {x: 69.2, y: 30.8, width: 19, height: 3.6}, {x: 1.5, y: 88, width: 52, height: 10}], underlines: [{fromX: 62, fromY: 30.2, toX: 74.4, toY: 30.2}]},
   "workspace-validation:wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 35.3, y: 24.7, width: 52.6, height: 3.3}, {x: 48.8, y: 41.6, width: 40.7, height: 3}], underlines: [{fromX: 10.5, fromY: 41.4, toX: 31, toY: 41.4}]},
   "workspace-custom-courses:wiki-workspace-validation-pc.png": {crop: {x: 40, y: 5, width: 60, height: 62}, boxes: [{x: 61.5, y: 34.1, width: 25.5, height: 10.2}]},
   "workspace-custom-courses:wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 64}, boxes: [{x: 10.7, y: 47.2, width: 79, height: 13}], arrows: [{fromX: 92, fromY: 43, toX: 82, toY: 48}]},
@@ -1096,7 +1096,7 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
     return () => {cancelled = true;};
   }, [imagePath]);
 
-  if (!dimensions) return <img src={imagePath} alt={guideImage.alt ?? guideImage.caption} onError={onError} className="mx-auto block max-h-[72vh] max-w-full object-contain" />;
+  if (!dimensions) return <img src={imagePath} alt={guideImage.alt ?? guideImage.caption} onError={onError} className="mx-auto block h-auto w-auto max-h-[72vh] max-w-full object-contain" />;
 
   const view = crop && focus?.crop
     ? {x: dimensions.width * focus.crop.x / 100, y: dimensions.height * focus.crop.y / 100, width: dimensions.width * focus.crop.width / 100, height: dimensions.height * focus.crop.height / 100}
@@ -1104,7 +1104,7 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
   const rect = (box: GuideFocusRect) => ({x: dimensions.width * box.x / 100, y: dimensions.height * box.y / 100, width: dimensions.width * box.width / 100, height: dimensions.height * box.height / 100});
 
   return (
-    <svg aria-hidden="true" focusable="false" width={view.width} height={view.height} viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} preserveAspectRatio="xMidYMid meet" className="mx-auto block max-h-[72vh] max-w-full">
+    <svg aria-hidden="true" focusable="false" viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} preserveAspectRatio="xMidYMid meet" style={{aspectRatio: `${view.width} / ${view.height}`}} className="mx-auto block h-auto w-full max-h-[72vh] max-w-full">
       <image href={imagePath} x="0" y="0" width={dimensions.width} height={dimensions.height} preserveAspectRatio="none" />
       {(focus?.boxes ?? []).map((box, index) => {
         const r = rect(box);
@@ -1131,11 +1131,11 @@ function GuideScreenshot({guideImage, isDark, muted, zh, onOpen}: {guideImage: G
   const hasFocus = !!(guideImage.focus ?? GUIDE_IMAGE_FOCUS[guideImage.filename]);
 
   return (
-    <figure className={`overflow-hidden rounded-xl border ${isDark ? "border-white/10 bg-black/10" : "border-gray-200 bg-gray-50"}`}>
-      <div className={`relative flex min-h-40 items-center justify-center overflow-hidden p-2 sm:p-3 ${isDark ? "bg-white/[0.025]" : "bg-gray-50"}`}>
+    <figure className={`h-fit w-full max-w-full self-start overflow-hidden rounded-xl border ${isDark ? "border-white/10 bg-black/10" : "border-gray-200 bg-gray-50"}`}>
+      <div className={`relative block h-fit w-full max-w-full overflow-hidden p-2 sm:p-3 ${isDark ? "bg-white/[0.025]" : "bg-gray-50"}`}>
         {!failed ? (
-          <button type="button" onClick={onOpen} aria-label={zh ? `放大查看：${guideImage.caption}` : `View full size: ${guideImage.caption}`} className="group relative block max-w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
-            <span className="block">
+          <button type="button" onClick={onOpen} aria-label={zh ? `放大查看：${guideImage.caption}` : `View full size: ${guideImage.caption}`} className="group relative mx-auto block h-fit w-full max-w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500">
+            <span className="block h-fit w-full max-w-full">
               <GuideImageVisual guideImage={guideImage} imagePath={imagePath} crop={hasFocus} onError={() => setFailed(true)} />
             </span>
             <span className="absolute bottom-2 right-2 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white opacity-90 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">{zh ? "点击放大" : "View larger"}</span>
@@ -1259,7 +1259,7 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
       } else if (block.type === "image") {
         const guideImage = block.image;
         nodes.push(
-          <div key={`image-${guideImage.number}-${index}`} className="my-4 grid max-w-5xl grid-cols-1 gap-4">
+          <div key={`image-${guideImage.number}-${index}`} className="my-4 grid h-fit max-w-5xl grid-cols-1 content-start items-start gap-4">
             <GuideScreenshot guideImage={guideImage} isDark={isDark} muted={muted} zh={zh} onOpen={() => setLightboxIndex(screenshots.indexOf(guideImage))} />
           </div>,
         );
