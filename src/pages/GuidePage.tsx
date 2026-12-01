@@ -5,7 +5,7 @@ import {useAppTheme} from "../theme/ThemeContext";
 type GuideId = "getting-started" | "site-navigation" | "workspace" | "workspace-data" | "workspace-history" | "workspace-planning" | "workspace-search" | "workspace-validation" | "workspace-custom-courses" | "curriculum" | "curriculum-map" | "tools-overview" | "degree" | "ai-assistant" | "course-reviews" | "accounts" | "settings" | "messages" | "about" | "faq" | "help-system";
 type GuideDevice = "pc" | "mobile";
 type GuideFocusRect = {x: number; y: number; width: number; height: number};
-type GuideFocus = {crop?: GuideFocusRect; boxes?: GuideFocusRect[]; arrows?: {fromX: number; fromY: number; toX: number; toY: number}[]};
+type GuideFocus = {crop?: GuideFocusRect; boxes?: GuideFocusRect[]; underlines?: {fromX: number; fromY: number; toX: number; toY: number}[]; arrows?: {fromX: number; fromY: number; toX: number; toY: number}[]};
 type GuideImage = {number: string; filename: string; caption: string; alt?: string; src?: string; focus?: GuideFocus};
 type GuideText = {text: string; deviceText?: Partial<Record<GuideDevice, string>>};
 type GuideBlock =
@@ -34,7 +34,7 @@ const GUIDE_ZH: GuideArticle[] = [
       {type: "image", image: {number: "02", filename: "wiki-02-home-mobile.png", caption: "手机：在底部导航点击“工作台”", alt: "手机首页底部导航的工作台入口已用红框标出", focus: {crop: {x: 0, y: 69, width: 100, height: 31}, boxes: [{x: 40, y: 93, width: 19, height: 6}], arrows: [{fromX: 68, fromY: 86, toX: 51, toY: 94}]} }},
       {type: "paragraph", text: "工作台里的“历史记录”是已保存的各学期课程；“预选课程”是正在编辑、还没有保存的课程清单；“课程目录”是用来搜索和查看课程的列表。点击目录里的“+”只会先把课程加入预选课程，确认并保存后才会更新历史记录。", deviceText: {pc: "PC 页面会同时显示三个区域：左侧“历史记录”、中间“预选课程”、右侧“课程目录”。后面的文字会按这个从左到右的顺序指引你。", mobile: "手机页面一次主要显示一个区域：课程目录默认占据主内容区；点底部“预选”打开预选课程，点“历史”查看已保存记录。下面会分别说明每一步需要切换到哪个区域。"}},
       {type: "image", image: {number: "03", filename: "wiki-05-workspace-overview-pc.png", caption: "PC：工作台三栏区域的位置", alt: "工作台左侧历史记录、中间预选课程、右侧课程目录的标题已分别用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 1, y: 8, width: 29, height: 6}, {x: 30, y: 8, width: 19, height: 6}, {x: 50, y: 8, width: 48, height: 6}]} }},
-      {type: "image", image: {number: "04", filename: "wiki-06-workspace-overview-mobile.png", caption: "手机：从底部标签切换预选课程和历史记录", alt: "手机工作台底部的预选和历史入口已用红框标出", focus: {crop: {x: 0, y: 70, width: 100, height: 30}, boxes: [{x: 17, y: 93, width: 18, height: 5}, {x: 68, y: 93, width: 17, height: 5}], arrows: [{fromX: 49, fromY: 84, toX: 27, toY: 94}]} }},
+      {type: "image", image: {number: "04", filename: "wiki-06-workspace-overview-mobile.png", caption: "手机：从底部标签切换预选课程和历史记录", alt: "手机工作台底部的预选和历史入口已用红框标出", focus: {crop: {x: 0, y: 70, width: 100, height: 30}, boxes: [{x: 16, y: 89.2, width: 18, height: 4.5}, {x: 68.5, y: 89.2, width: 15, height: 4.5}], arrows: [{fromX: 49, fromY: 85, toX: 25, toY: 90.2}]} }},
     ]},
     {heading: "第二步：选择你的课程记录从哪里来", blocks: [
       {type: "paragraph", text: "继续之前，先想一下：工作台里已经有你要用的记录吗？"},
@@ -44,7 +44,7 @@ const GUIDE_ZH: GuideArticle[] = [
     ]},
     {heading: "有 JSON 备份时：导入并核对记录", blocks: [
       {type: "step", text: "打开工作台的“方案管理”。", deviceText: {pc: "在左侧“历史记录”标题旁点击“方案管理”。弹窗打开后，向下找到“本地备份（JSON 文件）”。", mobile: "先点底部“历史”切到历史记录，再点“方案管理”。弹出的方案管理窗口中，向下找到“本地备份（JSON 文件）”。"}},
-      {type: "image", image: {number: "05", filename: "wiki-03-plan-management-pc.png", caption: "PC：工作台历史记录旁的方案管理入口", alt: "PC 工作台中的方案管理按钮已用红框标出", focus: {crop: {x: 0, y: 0, width: 75, height: 85}, boxes: [{x: 7.8, y: 9.7, width: 5, height: 3.4}], arrows: [{fromX: 22, fromY: 6, toX: 11, toY: 10}]} }},
+      {type: "image", image: {number: "05", filename: "wiki-03-plan-management-pc.png", caption: "PC：工作台历史记录旁的方案管理入口", alt: "PC 工作台中的方案管理按钮已用红框标出", focus: {crop: {x: 0, y: 0, width: 75, height: 85}, boxes: [{x: 7.6, y: 9.5, width: 5.5, height: 3.8}], arrows: [{fromX: 22, fromY: 6, toX: 11, toY: 10}]} }},
       {type: "image", image: {number: "06", filename: "wiki-03-plan-management-mobile.png", caption: "手机：打开方案管理后找到本地 JSON 区域", alt: "手机方案管理窗口中的本地备份区域已用红框标出", focus: {crop: {x: 0, y: 10, width: 100, height: 90}, boxes: [{x: 3, y: 92, width: 47, height: 5}], arrows: [{fromX: 73, fromY: 84, toX: 28, toY: 93}]} }},
       {type: "step", text: "点击“从文件导入”，在电脑或手机弹出的系统文件选择器中找到 OfCourses 导出的 .json 文件并确认。选好后会回到网站，页面会先显示导入预览；这时数据还没有写入工作台。"},
       {type: "step", text: "先核对预览数字：“历史学期数”是文件包含的学期数量，“历史课程数”是记录课程总数，“自定义课程数”是手动添加的课程数。数字明显不对或选错文件时，点击“取消”重新选择。"},
@@ -66,14 +66,14 @@ const GUIDE_ZH: GuideArticle[] = [
       {type: "image", image: {number: "12", filename: "wiki-06-workspace-overview-mobile.png", caption: "手机：展开搜索与筛选的入口", alt: "手机工作台中展开搜索与筛选的按钮已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 50}, boxes: [{x: 2, y: 17, width: 31, height: 4}], arrows: [{fromX: 67, fromY: 14, toX: 19, toY: 18}]} }},
       {type: "paragraph", text: "不确定课程名称时，可以按课程类别或课组、推荐学期、模块等条件筛选。“课组”和“模块”是培养方案里的课程归类；“推荐学期”是课程资料中的参考信息，不保证课程本学期一定开设。筛选条件会叠加，结果为空时先清除不需要的条件。"},
       {type: "step", text: "读课程行后再加入：核对课程名称和编号，查看学分、课组及推荐学期。点击课程行左侧的“+”。加入成功后，“+”会变成已选状态，课程也会出现在预选课程区域；这一步还没有写入历史记录。"},
-      {type: "image", image: {number: "13", filename: "wiki-05-workspace-overview-pc.png", caption: "PC：点击课程行左侧的加号加入预选", alt: "PC 课程目录第一行左侧的加号已用红框标出", focus: {crop: {x: 40, y: 23, width: 60, height: 33}, boxes: [{x: 51, y: 41, width: 1.7, height: 2.8}], arrows: [{fromX: 57, fromY: 35, toX: 52, toY: 42}]} }},
+      {type: "image", image: {number: "13", filename: "wiki-05-workspace-overview-pc.png", caption: "PC：点击课程行左侧的加号加入预选", alt: "PC 课程目录第一行左侧的加号已用红框标出", focus: {crop: {x: 40, y: 23, width: 60, height: 33}, boxes: [{x: 51.7, y: 42.2, width: 1.9, height: 2.5}], arrows: [{fromX: 57, fromY: 38, toX: 52.6, toY: 42.8}]} }},
       {type: "image", image: {number: "14", filename: "wiki-workspace-search-mobile.png", caption: "手机：课程列表左侧的加号", alt: "手机课程列表左侧的加号按钮已用红框和箭头标出", focus: {crop: {x: 0, y: 0, width: 100, height: 58}, boxes: [{x: 2, y: 6, width: 6, height: 6}], arrows: [{fromX: 23, fromY: 3, toX: 6, toY: 8}]} }},
     ]},
     {heading: "第五步：检查提示并保存", blocks: [
       {type: "step", text: "回到预选课程，检查学期、课程数量和总学分。", deviceText: {pc: "在中间的“预选课程”区域逐门核对课程，并查看学分合计和保存提示。", mobile: "点底部“预选”或页面上的预选按钮打开预选抽屉，逐门核对课程，并查看学分合计和保存提示。"}},
       {type: "paragraph", text: "红色“错误”表示网站发现了需要先处理的问题，例如学分、先修或跨学期记录不符合当前检查规则；黄色“提醒”表示有信息需要你进一步核对，例如先修课程或课组选择。先打开提示阅读具体内容，不要只按颜色判断。第一次规划时建议先处理红色错误，再逐条检查黄色提醒。"},
       {type: "image", image: {number: "15", filename: "wiki-workspace-validation-pc.png", caption: "PC：核对预选课程、学分并保存到历史记录", alt: "PC 预选课程区域中的保存到历史记录按钮已用红框标出", focus: {crop: {x: 35, y: 0, width: 65, height: 40}, boxes: [{x: 75.2, y: 27.5, width: 18.5, height: 3.4}], arrows: [{fromX: 95, fromY: 22, toX: 90.5, toY: 27.7}]} }},
-      {type: "image", image: {number: "16", filename: "wiki-workspace-validation-mobile.png", caption: "手机：核对课程学分并保存预选记录", alt: "手机预选抽屉中的课程学分和保存到历史记录按钮已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 10, y: 29.3, width: 34, height: 1.7}, {x: 49, y: 31.4, width: 40.5, height: 3.5}]} }},
+      {type: "image", image: {number: "16", filename: "wiki-workspace-validation-mobile.png", caption: "手机：核对课程学分并保存预选记录", alt: "手机预选抽屉中的课程学分下方有细红线标示，保存到历史记录按钮已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 49, y: 31.4, width: 40.5, height: 3.5}], underlines: [{fromX: 10.5, fromY: 31.1, toX: 30.2, toY: 31.1}]} }},
       {type: "step", text: "确认无误后点击“保存到历史记录”。保存成功时，对应学期会出现在历史记录里；预选课程清空。请再打开该学期，确认课程已经保存。"},
       {type: "callout", title: "看到“仍然保存”时", text: "部分红色错误允许你在确认后使用“仍然保存”继续，但这并不表示问题已经解决。先读提示，确认有合理原因并理解记录可能不符合规划规则后再选择；第一次使用建议先修正问题。"},
       {type: "callout", title: "正在修改已保存的学期？", text: "先在历史记录中打开该学期并点击编辑。原课程会载入预选区域；保存会更新原记录，取消修改会丢弃本次尚未保存的改动。看到确认提示时，先看清是保存、取消还是切换学期。"},
@@ -203,8 +203,8 @@ const GUIDE_ZH: GuideArticle[] = [
   {id: "workspace-validation", category: "工作台", title: "学分、先修与诊断提示", summary: "区分阻止普通保存的错误、仍需核对的提醒，以及跨学期诊断项。", related: ["workspace", "workspace-planning", "curriculum", "degree"], sections: [
     {heading: "保存前先读提示", blocks: [
       {type: "paragraph", text: "工作台会根据当前年级课程数据和已保存记录检查预选内容。预选区域的提示关注当前目标学期；历史记录区域的“诊断”关注已经保存的多个学期。检查结果用于帮助你发现可能的问题，不是教务系统的选课审核或书院的毕业审核。"},
-      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：预选课程、学分统计与先修提醒", alt: "PC 工作台显示已预选的概率论与数理统计、3 学分统计和缺少微积分 A（1）的先修提醒"}},
-      {type: "image", image: {number: "02", filename: "wiki-workspace-validation-mobile.png", caption: "手机：预选抽屉中的课程和学分统计", alt: "手机工作台预选抽屉显示课程、学分统计和可保存到历史记录的操作"}},
+      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：预选课程、学分统计与先修提醒", alt: "PC 工作台中的目标学期、已选课程、学分下划线、保存按钮和先修诊断已标出", focus: {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 79.5, y: 9.3, width: 12, height: 3.8}, {x: 66.8, y: 15, width: 27.7, height: 3.5}, {x: 75.2, y: 27.5, width: 18.5, height: 3.4}, {x: 1.5, y: 82, width: 52, height: 13}], underlines: [{fromX: 66.8, fromY: 27.1, toX: 75.2, toY: 27.1}]} }},
+      {type: "image", image: {number: "02", filename: "wiki-workspace-validation-mobile.png", caption: "手机：预选抽屉中的课程和学分统计", alt: "手机预选抽屉中的课程与保存按钮已框出，学分统计用细线标示", focus: {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 31, y: 11.4, width: 19, height: 3.8}, {x: 10, y: 16.7, width: 82, height: 3.3}, {x: 49, y: 31.4, width: 40.5, height: 3.5}], underlines: [{fromX: 10.5, fromY: 31.1, toX: 30.2, toY: 31.1}]} }},
     ]},
     {heading: "红色错误和黄色提醒有什么区别", blocks: [
       {type: "paragraph", text: "红色“错误”表示当前数据触发了需要认真处理的检查项，通常会阻止普通保存。可能涉及学分下限、课程重复记录或某些强制条件。先读完错误文本，再调整目标学期、课程或记录。"},
@@ -226,7 +226,7 @@ const GUIDE_ZH: GuideArticle[] = [
   {id: "workspace-custom-courses", category: "工作台", title: "添加自定义课程", summary: "为课程目录未收录的学习内容添加名称、学分与属性，并理解它如何计入记录。", related: ["workspace", "workspace-planning", "workspace-data", "degree"], sections: [
     {heading: "什么时候使用自定义课程", blocks: [
       {type: "paragraph", text: "课程目录没有你需要记录的课程时，可以在工作台“预选课程”区域底部的“自定义课程”栏手动添加。自定义课程主要用于个人规划、统计和备份；它不会自动变成课程目录中的正式课程，也不会自动获得课程编号、课组关系或先修数据。"},
-      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：在预选课程栏找到自定义课程表单", alt: "PC 工作台完整区域中，预选课程栏下方的自定义课程表单已用红框标出", focus: {crop: {x: 40, y: 5, width: 60, height: 62}, boxes: [{x: 65, y: 40, width: 31, height: 18}], arrows: [{fromX: 92, fromY: 30, toX: 82, toY: 42}]} }},
+      {type: "image", image: {number: "01", filename: "wiki-workspace-validation-pc.png", caption: "PC：在预选课程栏找到自定义课程表单", alt: "PC 工作台完整区域中，预选课程栏下方的自定义课程表单已用红框标出", focus: {crop: {x: 40, y: 5, width: 60, height: 62}, boxes: [{x: 66.5, y: 32.5, width: 25.5, height: 8.7}]} }},
       {type: "image", image: {number: "02", filename: "wiki-workspace-validation-mobile.png", caption: "手机：打开预选抽屉后找到自定义课程表单", alt: "手机预选抽屉中，学期课程下方的自定义课程表单已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 62}, boxes: [{x: 8, y: 39, width: 84, height: 19}], arrows: [{fromX: 73, fromY: 31, toX: 48, toY: 41}]} }},
     ]},
     {heading: "填写课程并添加", blocks: [
@@ -523,7 +523,7 @@ const GUIDE_ZH: GuideArticle[] = [
       {type: "paragraph", text: "热度榜提供月榜和年榜切换，分别统计最近 30 天和最近 365 天已发布、且热度分大于 0 的评价，最多列出十项。热度分按互动计算：“赞”+“实用！”×2+“观望中”−“真的吗？”−“不实用”×2；因此它反映互动反馈，不是课程质量或普遍口碑分。"},
       {type: "paragraph", text: "列表顶部的单行摘要会自动轮播榜单前几条；点摘要或展开控件可以查看完整榜单。编号表示当前返回榜单中的位置，切换月榜/年榜或刷新数据后可能变化；如果榜单为空，不会显示虚构的名次。"},
       {type: "image", image: {number: "01", filename: "wiki-course-reviews-pc.png", caption: "PC：热度榜位于课程评价页面右侧", alt: "PC 完整课程评价页面中，右侧的热度榜已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 62}, boxes: [{x: 79, y: 16, width: 18, height: 18}], arrows: [{fromX: 69, fromY: 14, toX: 83, toY: 19}]} }},
-      {type: "image", image: {number: "02", filename: "wiki-course-reviews-mobile.png", caption: "手机：热度榜位于发布入口和搜索栏之间", alt: "手机课程评价页面中，发布入口下方的热度榜已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 72}, boxes: [{x: 2, y: 34, width: 96, height: 10}], arrows: [{fromX: 83, fromY: 30, toX: 76, toY: 36}]} }},
+      {type: "image", image: {number: "02", filename: "wiki-course-reviews-mobile.png", caption: "手机：热度榜位于发布入口和搜索栏之间", alt: "手机课程评价页面中，发布入口下方的热度榜已用红框标出", focus: {crop: {x: 0, y: 0, width: 100, height: 70}, boxes: [{x: 2, y: 38.1, width: 96, height: 6.9}], arrows: [{fromX: 83, fromY: 36.3, toX: 76, toY: 38.7}]} }},
       {type: "step", text: "点击“月榜”或“年榜”切换统计范围，等待榜单完成加载。若该范围暂无已发布且热度为正的评价，页面会显示空状态；审核中的帖子不会作为已发布内容进入榜单。"},
       {type: "paragraph", text: "热度榜用于发现近期互动较多的内容，不等于课程质量、难度或普遍口碑排名。点榜单条目可进入相应课程评价。"},
     ]},
@@ -910,23 +910,23 @@ const GUIDE_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-account-entry-pc.png": {crop: {x: 3, y: 4, width: 94, height: 92}, boxes: [{x: 10, y: 14, width: 28, height: 8}], arrows: [{fromX: 52, fromY: 7, toX: 32, toY: 16}]},
   "wiki-account-entry-mobile.png": {crop: {x: 3, y: 11, width: 94, height: 72}, boxes: [{x: 9, y: 18, width: 29, height: 8}], arrows: [{fromX: 56, fromY: 14, toX: 31, toY: 19}]},
   "wiki-site-messages-pc.png": {crop: {x: 0, y: 0, width: 100, height: 65}, boxes: [{x: 20, y: 3, width: 5, height: 8}, {x: 20, y: 11, width: 44, height: 36}], arrows: [{fromX: 28, fromY: 8, toX: 33, toY: 13}]},
-  "wiki-site-messages-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 51, y: 1, width: 8, height: 6}, {x: 0, y: 72, width: 100, height: 28}, {x: 79, y: 77, width: 17, height: 5}, {x: 5, y: 82, width: 90, height: 8}], arrows: [{fromX: 58, fromY: 7, toX: 56, toY: 74}]},
-  "wiki-settings-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 18, width: 25, height: 64}, {x: 30, y: 18, width: 24, height: 64}, {x: 62, y: 18, width: 22, height: 64}]},
-  "wiki-settings-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 30}, boxes: [{x: 0, y: 5, width: 100, height: 14}]},
+  "wiki-site-messages-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 51, y: 1, width: 8, height: 6}, {x: 4.5, y: 77.5, width: 91, height: 20}]},
+  "wiki-settings-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 18, width: 25, height: 64}, {x: 32.5, y: 18, width: 27, height: 64}, {x: 62, y: 18, width: 22, height: 64}]},
+  "wiki-settings-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 24}, boxes: [{x: 91.3, y: 0.9, width: 7.3, height: 3.8}, {x: 0.3, y: 5.2, width: 99.4, height: 14.2}]},
   "wiki-curriculum-docs-01-pc.png": {crop: {x: 0, y: 0, width: 100, height: 28}, boxes: [{x: 24, y: 7, width: 74, height: 4}], arrows: [{fromX: 17, fromY: 20, toX: 45, toY: 9}]},
   "wiki-curriculum-docs-02-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 34}, boxes: [{x: 3, y: 6, width: 94, height: 4}], arrows: [{fromX: 49, fromY: 3, toX: 49, toY: 7}]},
-  "wiki-curriculum-map-list-pc.png": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 60, y: 1, width: 36, height: 6}, {x: 2, y: 7, width: 75, height: 10}]},
-  "wiki-curriculum-map-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 36}, boxes: [{x: 49, y: 6, width: 45, height: 5}, {x: 2, y: 14, width: 94, height: 5}]},
+  "wiki-curriculum-map-list-pc.png": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 59.5, y: 0.8, width: 36.5, height: 5.4}, {x: 2.1, y: 7.1, width: 95.8, height: 3.9}, {x: 2.1, y: 12.7, width: 95.8, height: 9.2}]},
+  "wiki-curriculum-map-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 40}, boxes: [{x: 49, y: 6, width: 45, height: 4.2}, {x: 2, y: 14.5, width: 94, height: 3.5}]},
   "wiki-curriculum-map-tree-pc.png": {crop: {x: 0, y: 0, width: 100, height: 88}, boxes: [{x: 60, y: 1, width: 36, height: 6}, {x: 50, y: 25, width: 36, height: 9}]},
   "wiki-tools-overview-pc.png": {crop: {x: 0, y: 0, width: 32, height: 40}, boxes: [{x: 1, y: 11, width: 11, height: 14}], arrows: [{fromX: 24, fromY: 8, toX: 9, toY: 12}]},
   "wiki-tools-overview-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 24}, boxes: [{x: 2, y: 6, width: 31, height: 5}, {x: 34, y: 6, width: 31, height: 5}, {x: 67, y: 6, width: 31, height: 5}]},
   "wiki-curriculum-map-relation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 44}, boxes: [{x: 80, y: 1, width: 17, height: 6}, {x: 0, y: 6, width: 42, height: 24}]},
   "wiki-cloud-schemes-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 3, y: 13, width: 94, height: 15}, {x: 3, y: 34, width: 94, height: 11}, {x: 3, y: 46, width: 94, height: 7}], arrows: [{fromX: 92, fromY: 31, toX: 82, toY: 38}]},
-  "wiki-cloud-schemes-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 78}, boxes: [{x: 2, y: 15, width: 96, height: 22}, {x: 2, y: 46, width: 96, height: 20}], arrows: [{fromX: 84, fromY: 41, toX: 74, toY: 51}]},
+  "wiki-cloud-schemes-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 1.5, y: 20.5, width: 97, height: 26.5}, {x: 1.5, y: 52.5, width: 97, height: 41}], arrows: [{fromX: 84, fromY: 48, toX: 74, toY: 54}]},
   "wiki-degree-source-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 66, width: 22, height: 22}], arrows: [{fromX: 34, fromY: 53, toX: 19, toY: 68}]},
-  "wiki-degree-source-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 46}, boxes: [{x: 10, y: 29, width: 46, height: 5}], arrows: [{fromX: 79, fromY: 22, toX: 43, toY: 30}]},
+  "wiki-degree-source-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 62}, boxes: [{x: 11.5, y: 50.2, width: 77, height: 5.8}], arrows: [{fromX: 89, fromY: 44, toX: 75, toY: 50.7}]},
   "wiki-course-reviews-pc.png": {crop: {x: 0, y: 0, width: 100, height: 42}, boxes: [{x: 14, y: 16, width: 65, height: 5}], arrows: [{fromX: 77, fromY: 34, toX: 75, toY: 20}]},
-  "wiki-course-reviews-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 80}, boxes: [{x: 2, y: 26, width: 96, height: 11}, {x: 2, y: 38, width: 96, height: 7}, {x: 2, y: 47, width: 96, height: 7}], arrows: [{fromX: 84, fromY: 44, toX: 91, toY: 50}]},
+  "wiki-course-reviews-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 70}, boxes: [{x: 2, y: 25.7, width: 96, height: 11.2}, {x: 2, y: 38, width: 96, height: 6.9}, {x: 2, y: 46.7, width: 96, height: 6.8}, {x: 2, y: 54.8, width: 96, height: 12.5}], arrows: [{fromX: 84, fromY: 44, toX: 91, toY: 50}]},
   "wiki-course-reviews-board-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 64, y: 10, width: 31, height: 20}, {x: 7, y: 31, width: 90, height: 52}], arrows: [{fromX: 62, fromY: 24, toX: 77, toY: 34}]},
   "wiki-course-reviews-board-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 67, y: 27, width: 29, height: 12}, {x: 6, y: 53, width: 90, height: 39}], arrows: [{fromX: 57, fromY: 37, toX: 74, toY: 58}]},
   "wiki-course-reviews-mine-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 3, y: 18, width: 94, height: 16}, {x: 3, y: 37, width: 94, height: 59}], arrows: [{fromX: 51, fromY: 34, toX: 51, toY: 40}]},
@@ -937,11 +937,11 @@ const GUIDE_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-course-reviews-compose-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 5, y: 13, width: 90, height: 10}, {x: 5, y: 25, width: 90, height: 27}, {x: 5, y: 87, width: 15, height: 9}], arrows: [{fromX: 61, fromY: 8, toX: 43, toY: 15}, {fromX: 49, fromY: 76, toX: 13, toY: 89}]},
   "wiki-ai-assistant-pc.png": {crop: {x: 0, y: 0, width: 100, height: 85}, boxes: [{x: 5, y: 21, width: 92, height: 6}, {x: 44, y: 68, width: 13, height: 7}], arrows: [{fromX: 81, fromY: 31, toX: 54, toY: 69}]},
   "wiki-ai-assistant-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 82}, boxes: [{x: 8, y: 15, width: 84, height: 10}, {x: 33, y: 57, width: 34, height: 7}], arrows: [{fromX: 78, fromY: 42, toX: 51, toY: 59}]},
-  "wiki-help-entry-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 19, y: 15, width: 62, height: 53}], arrows: [{fromX: 89, fromY: 9, toX: 79, toY: 17}]},
+  "wiki-help-entry-pc.png": {crop: {x: 8, y: 0, width: 84, height: 100}, boxes: [{x: 15.5, y: 10.5, width: 69, height: 86}]},
   "wiki-help-entry-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 19, width: 92, height: 77}], arrows: [{fromX: 89, fromY: 10, toX: 91, toY: 21}]},
   "wiki-workspace-custom-course-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 4, y: 35, width: 92, height: 59}], arrows: [{fromX: 18, fromY: 25, toX: 19, toY: 38}]},
   "wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 79.5, y: 9.3, width: 12, height: 3.8}, {x: 75.2, y: 27.5, width: 18.5, height: 3.4}, {x: 1.5, y: 82, width: 27, height: 12.5}]},
-  "wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 31, y: 11.4, width: 19, height: 3.8}, {x: 10, y: 16.7, width: 82, height: 3.3}, {x: 10, y: 29.3, width: 34, height: 1.7}, {x: 49, y: 31.4, width: 40.5, height: 3.5}]},
+  "wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 38}, boxes: [{x: 31, y: 11.4, width: 19, height: 3.8}, {x: 10, y: 16.7, width: 82, height: 3.3}, {x: 49, y: 31.4, width: 40.5, height: 3.5}], underlines: [{fromX: 10.5, fromY: 31.1, toX: 30.2, toY: 31.1}]},
   "wiki-04-plan-import-preview-pc.png": {crop: {x: 15, y: 8, width: 70, height: 80}, boxes: [{x: 28.1, y: 73.4, width: 4.6, height: 3}, {x: 33.2, y: 73.4, width: 5.9, height: 3}]},
   "wiki-04-plan-import-preview-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 6.2, y: 92.2, width: 17.7, height: 3.1}, {x: 25.6, y: 92.2, width: 17.5, height: 3.1}], arrows: [{fromX: 71, fromY: 70, toX: 15, toY: 92.2}]},
 };
@@ -1036,7 +1036,7 @@ const GUIDE_EN_IMAGE_CAPTIONS_BY_INSTANCE: Record<string, string> = {
 };
 
 const GUIDE_EN_IMAGE_FOCUS: Record<string, GuideFocus> = {
-  "wiki-03-plan-management-pc.png": {crop: {x: 0, y: 0, width: 75, height: 85}, boxes: [{x: 7.8, y: 9.7, width: 5, height: 3.4}], arrows: [{fromX: 22, fromY: 6, toX: 11, toY: 10}]},
+  "wiki-03-plan-management-pc.png": {crop: {x: 0, y: 0, width: 75, height: 85}, boxes: [{x: 7.6, y: 9.5, width: 5.5, height: 3.8}], arrows: [{fromX: 22, fromY: 6, toX: 11, toY: 10}]},
   "wiki-03-plan-management-mobile.png": {crop: {x: 0, y: 10, width: 100, height: 90}, boxes: [{x: 3.5, y: 92.8, width: 15.5, height: 3.2}, {x: 20, y: 92.8, width: 15.8, height: 3.2}], arrows: [{fromX: 72, fromY: 83, toX: 13, toY: 92.8}]},
   "wiki-04-plan-import-preview-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 6.2, y: 92.2, width: 15, height: 3.1}, {x: 22.8, y: 92.2, width: 19.2, height: 3.1}]},
   "site-navigation:wiki-01-home-pc.png": {crop: {x: 0, y: 0, width: 100, height: 16}, boxes: [{x: 27, y: 1, width: 34, height: 4}], arrows: [{fromX: 22, fromY: 11, toX: 33, toY: 4}]},
@@ -1056,9 +1056,9 @@ const GUIDE_EN_IMAGE_FOCUS: Record<string, GuideFocus> = {
   "wiki-degree-source-pc.png": {crop: {x: 7, y: 4, width: 92, height: 25}, boxes: [{x: 16, y: 19, width: 23, height: 4}], arrows: [{fromX: 58, fromY: 14, toX: 29, toY: 20}]},
   "wiki-ai-assistant-pc.png": {crop: {x: 0, y: 5, width: 100, height: 48}, boxes: [{x: 16, y: 16, width: 78, height: 3}, {x: 49, y: 47, width: 13, height: 4}], arrows: [{fromX: 80, fromY: 26, toX: 56, toY: 48}]},
   "getting-started:wiki-04-plan-import-preview-pc.png": {crop: {x: 15, y: 8, width: 70, height: 80}, boxes: [{x: 28.1, y: 73.4, width: 4.6, height: 3}, {x: 33.2, y: 73.4, width: 5.9, height: 3}]},
-  "workspace-validation:wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}, {x: 62, y: 29.1, width: 15, height: 1.6}, {x: 69.2, y: 30.8, width: 19, height: 3.6}, {x: 1.5, y: 88, width: 52, height: 10}]},
-  "workspace-validation:wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 35.3, y: 24.7, width: 52.6, height: 3.3}, {x: 10.5, y: 40.1, width: 22, height: 1.5}, {x: 48.8, y: 41.6, width: 40.7, height: 3}]},
-  "workspace-custom-courses:wiki-workspace-validation-pc.png": {crop: {x: 41, y: 20, width: 57, height: 40}, boxes: [{x: 61.5, y: 36.5, width: 25.5, height: 18}], arrows: [{fromX: 94, fromY: 33, toX: 83, toY: 38}]},
+  "workspace-validation:wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}, {x: 69.2, y: 30.8, width: 19, height: 3.6}, {x: 1.5, y: 88, width: 52, height: 10}], underlines: [{fromX: 62, fromY: 30.2, toX: 74.4, toY: 30.2}]},
+  "workspace-validation:wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 35.3, y: 24.7, width: 52.6, height: 3.3}, {x: 48.8, y: 41.6, width: 40.7, height: 3}], underlines: [{fromX: 10.5, fromY: 41.4, toX: 31, toY: 41.4}]},
+  "workspace-custom-courses:wiki-workspace-validation-pc.png": {crop: {x: 40, y: 5, width: 60, height: 62}, boxes: [{x: 61.5, y: 34.1, width: 25.5, height: 10.2}]},
   "workspace-custom-courses:wiki-workspace-validation-mobile.png": {crop: {x: 0, y: 0, width: 100, height: 64}, boxes: [{x: 10.7, y: 47.2, width: 79, height: 13}], arrows: [{fromX: 92, fromY: 43, toX: 82, toY: 48}]},
   "wiki-04-plan-import-preview-pc.png": {crop: {x: 15, y: 8, width: 70, height: 80}, boxes: [{x: 28.1, y: 73.4, width: 4.6, height: 3}, {x: 33.2, y: 73.4, width: 5.9, height: 3}]},
   "wiki-workspace-validation-pc.png": {crop: {x: 0, y: 0, width: 100, height: 100}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}, {x: 62, y: 29, width: 15, height: 3}, {x: 69.2, y: 30.8, width: 19, height: 3.6}, {x: 1.5, y: 88, width: 52, height: 10}]},
@@ -1066,11 +1066,13 @@ const GUIDE_EN_IMAGE_FOCUS: Record<string, GuideFocus> = {
 
 const GUIDE_EN_IMAGE_FOCUS_BY_INSTANCE: Record<string, GuideFocus> = {
   "getting-started:12": {crop: {x: 0, y: 0, width: 100, height: 40}, boxes: [{x: 2.5, y: 16.1, width: 34, height: 3.2}], arrows: [{fromX: 67, fromY: 12, toX: 20, toY: 17}]},
-  "getting-started:13": {crop: {x: 45, y: 25, width: 55, height: 28}, boxes: [{x: 51.4, y: 36.3, width: 1.8, height: 2.8}], arrows: [{fromX: 58, fromY: 32, toX: 52.4, toY: 37.1}]},
+  "getting-started:13": {crop: {x: 45, y: 25, width: 55, height: 28}, boxes: [{x: 51.5, y: 36.5, width: 1.9, height: 2.6}], arrows: [{fromX: 58, fromY: 32, toX: 52.3, toY: 37.6}]},
   "getting-started:09": {crop: {x: 41, y: 0, width: 57, height: 40}, boxes: [{x: 77, y: 11.2, width: 8, height: 3.8}], arrows: [{fromX: 95, fromY: 6, toX: 84, toY: 11.5}]},
   "getting-started:15": {crop: {x: 41, y: 0, width: 57, height: 40}, boxes: [{x: 69.2, y: 30.8, width: 19, height: 3.6}], arrows: [{fromX: 95, fromY: 25, toX: 89, toY: 31}]},
   "getting-started:10": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 35.3, y: 24.7, width: 52.6, height: 3.3}], arrows: [{fromX: 96, fromY: 20, toX: 86, toY: 24.9}]},
-  "getting-started:16": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 10.5, y: 40.1, width: 22, height: 1.5}, {x: 48.8, y: 41.6, width: 40.7, height: 3}]},
+  "getting-started:16": {crop: {x: 0, y: 0, width: 100, height: 48}, boxes: [{x: 48.8, y: 41.6, width: 40.7, height: 3}], underlines: [{fromX: 10.5, fromY: 41.4, toX: 31, toY: 41.4}]},
+  "curriculum-map:02": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 61.5, y: 5.5, width: 35, height: 4.1}, {x: 2, y: 29.8, width: 96, height: 9.5}]},
+  "curriculum-map:08": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 61.5, y: 5.5, width: 35, height: 4.1}, {x: 2, y: 29.8, width: 96, height: 9.5}]},
 };
 
 function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: GuideImage; imagePath: string; crop: boolean; onError?: () => void}) {
@@ -1108,6 +1110,9 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
         const r = rect(box);
         return <rect key={`box-${index}`} {...r} rx="5" fill="#ef4444" fillOpacity="0.055" stroke="#ef4444" strokeWidth="3" vectorEffect="non-scaling-stroke" />;
       })}
+      {(focus?.underlines ?? []).map((line, index) => (
+        <line key={`underline-${index}`} x1={dimensions.width * line.fromX / 100} y1={dimensions.height * line.fromY / 100} x2={dimensions.width * line.toX / 100} y2={dimensions.height * line.toY / 100} stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      ))}
       {(focus?.arrows ?? []).map((arrow, index) => (
         <line key={`arrow-${index}`} x1={dimensions.width * arrow.fromX / 100} y1={dimensions.height * arrow.fromY / 100} x2={dimensions.width * arrow.toX / 100} y2={dimensions.height * arrow.toY / 100} stroke="#ef4444" strokeWidth="3" vectorEffect="non-scaling-stroke" markerEnd={`url(#${markerId})`} />
       ))}
