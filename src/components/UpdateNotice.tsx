@@ -26,7 +26,7 @@ export const UpdateNotice = () => {
       if (checking || document.visibilityState === "hidden") return;
       checking = true;
       try {
-        const response = await fetch("/version.json?check=" + Date.now(), {cache: "no-store"});
+        const response = await fetch("/assets/version.json?check=" + Date.now(), {cache: "no-store"});
         if (!response.ok) return;
         const data = await response.json() as VersionResponse;
         const version = typeof data.version === "string" ? data.version : null;

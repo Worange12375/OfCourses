@@ -16,7 +16,9 @@ export default defineConfig({
             generateBundle() {
                 this.emitFile({
                     type: 'asset',
-                    fileName: 'version.json',
+                    // Version marker ships with the asset directory so the China-site
+                    // deployment command (which uploads dist/assets) cannot omit it.
+                    fileName: 'assets/version.json',
                     source: JSON.stringify({version: buildId}),
                 })
             },
