@@ -5921,7 +5921,7 @@ const GUIDE_EN_IMAGE_FOCUS_BY_INSTANCE: Record<string, GuideFocus> = {
   "curriculum-map:08": {crop: {x: 0, y: 0, width: 100, height: 43}, boxes: [{x: 61.5, y: 5.5, width: 35, height: 4.1}, {x: 2, y: 29.8, width: 96, height: 9.5}]},
 };
 
-function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: GuideImage; imagePath: string; crop: boolean; onError?: () => void}) {
+function GuideImageVisual({guideImage, imagePath, crop, onError, displaySize}: {guideImage: GuideImage; imagePath: string; crop: boolean; onError?: () => void; displaySize?: {width: number; height: number}}) {
   const [dimensions, setDimensions] = useState<{width: number; height: number} | null>(null);
   const markerId = `guide-arrow-${useId().replace(/:/g, "")}`;
   const focus = guideImage.focus ?? GUIDE_IMAGE_FOCUS[guideImage.filename];
@@ -5942,7 +5942,7 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
     return () => {cancelled = true;};
   }, [imagePath]);
 
-  if (!dimensions) return <img src={imagePath} alt={guideImage.alt ?? guideImage.caption} onError={onError} className="mx-auto block h-auto w-auto max-h-[72vh] max-w-full object-contain" />;
+  if (!dimensions) return <img src={imagePath} alt={guideImage.alt ?? guideImage.caption} onError={onError} style={displaySize} className={displaySize ? "mx-auto block max-w-none shrink-0 object-contain" : "mx-auto block h-auto w-auto max-h-[72vh] max-w-full object-contain"} />;
 
   const view = crop && focus?.crop
     ? {x: dimensions.width * focus.crop.x / 100, y: dimensions.height * focus.crop.y / 100, width: dimensions.width * focus.crop.width / 100, height: dimensions.height * focus.crop.height / 100}
@@ -5950,7 +5950,7 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
   const rect = (box: GuideFocusRect) => ({x: dimensions.width * box.x / 100, y: dimensions.height * box.y / 100, width: dimensions.width * box.width / 100, height: dimensions.height * box.height / 100});
 
   return (
-    <svg aria-hidden="true" focusable="false" viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} preserveAspectRatio="xMidYMid meet" style={{aspectRatio: `${view.width} / ${view.height}`}} className="mx-auto block h-auto w-full max-h-[72vh] max-w-full">
+    <svg aria-hidden="true" focusable="false" viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`} preserveAspectRatio="xMidYMid meet" style={{aspectRatio: `${view.width} / ${view.height}`, ...displaySize}} className={displaySize ? "mx-auto block max-w-none shrink-0" : "mx-auto block h-auto w-full max-h-[72vh] max-w-full"}>
       <image href={imagePath} x="0" y="0" width={dimensions.width} height={dimensions.height} preserveAspectRatio="none" />
       {(focus?.boxes ?? []).map((box, index) => {
         const r = rect(box);
@@ -5968,6 +5968,59 @@ function GuideImageVisual({guideImage, imagePath, crop, onError}: {guideImage: G
         </marker>
       </defs>
     </svg>
+  );
+}
+
+function GuideLightboxImage({guideImage, imagePath, zoom}: {guideImage: GuideImage; imagePath: string; zoom: number}) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [naturalSize, setNaturalSize] = useState<{width: number; height: number} | null>(null);
+  const [stageSize, setStageSize] = useState({width: 0, height: 0});
+
+  useEffect(() => {
+    let cancelled = false;
+    const image = new Image();
+    const readSize = () => {
+      if (!cancelled && image.naturalWidth && image.naturalHeight) {
+        setNaturalSize({width: image.naturalWidth, height: image.naturalHeight});
+      }
+    };
+    image.onload = readSize;
+    image.src = imagePath;
+    if (image.complete) readSize();
+    return () => {cancelled = true;};
+  }, [imagePath]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const updateSize = () => setStageSize({width: stage.clientWidth, height: stage.clientHeight});
+    updateSize();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", updateSize);
+      return () => window.removeEventListener("resize", updateSize);
+    }
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  const fitScale = naturalSize && stageSize.width && stageSize.height
+    ? Math.min(stageSize.width / naturalSize.width, stageSize.height / naturalSize.height)
+    : 0;
+  const displaySize = naturalSize && fitScale
+    ? {width: naturalSize.width * fitScale * zoom, height: naturalSize.height * fitScale * zoom}
+    : null;
+
+  return (
+    <div ref={stageRef} className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain">
+      {displaySize ? (
+        <div className="grid min-h-full min-w-full place-items-center" style={{width: Math.max(stageSize.width, displaySize.width), height: Math.max(stageSize.height, displaySize.height)}}>
+          <GuideImageVisual guideImage={guideImage} imagePath={imagePath} crop={false} displaySize={displaySize} />
+        </div>
+      ) : (
+        <img src={imagePath} alt={guideImage.alt ?? guideImage.caption} className="mx-auto block max-h-full max-w-full object-contain" />
+      )}
+    </div>
   );
 }
 
@@ -6015,6 +6068,7 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
   const [navigationTarget, setNavigationTarget] = useState<{id: GuideId; sectionIndex: number | null} | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
   const articleScrollRef = useRef<HTMLElement | null>(null);
   const selected = articles.find((article) => article.id === selectedId) ?? articles[0];
   const viewBlocksCache = new Map<GuideSection, GuideBlock[]>();
@@ -6088,6 +6142,9 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
       if (event.key === "Escape") setLightboxIndex(null);
       if (event.key === "ArrowRight") setLightboxIndex((index) => index === null ? index : (index + 1) % screenshotCount);
       if (event.key === "ArrowLeft") setLightboxIndex((index) => index === null ? index : (index - 1 + screenshotCount) % screenshotCount);
+      if (event.key === "+" || event.key === "=") setLightboxZoom((zoom) => Math.min(4, Math.round((zoom + 0.25) * 100) / 100));
+      if (event.key === "-") setLightboxZoom((zoom) => Math.max(0.5, Math.round((zoom - 0.25) * 100) / 100));
+      if (event.key === "0") setLightboxZoom(1);
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -6097,6 +6154,10 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isLightboxOpen, screenshotCount]);
+
+  useEffect(() => {
+    setLightboxZoom(1);
+  }, [lightboxIndex]);
 
   useEffect(() => {
     if (!mobileDirectoryOpen) return;
@@ -6350,9 +6411,16 @@ export function GuidePage({mobile, active, initialSection, onSectionChange}: Pro
         <div className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/90 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label={lightboxImage.caption} onClick={() => setLightboxIndex(null)}>
           <button type="button" onClick={() => setLightboxIndex(null)} aria-label={zh ? "关闭图片" : "Close image"} className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl text-white transition-colors hover:bg-white/20">×</button>
           {screenshots.length > 1 && <button type="button" onClick={(event) => {event.stopPropagation(); setLightboxIndex((index) => index === null ? index : (index - 1 + screenshots.length) % screenshots.length);}} aria-label={zh ? "上一张" : "Previous image"} className="absolute left-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:left-5">‹</button>}
-          <figure className="flex max-h-full max-w-full flex-col items-center gap-3" onClick={(event) => event.stopPropagation()}>
-            <GuideImageVisual guideImage={lightboxImage} imagePath={lightboxImage.src ?? `/wiki/${lightboxImage.filename}`} crop={false} />
-            <figcaption className="text-center text-sm text-white/85">{lightboxImage.number} · {lightboxImage.caption}<span className="mt-1 block text-xs text-white/50">{lightboxIndex + 1} / {screenshots.length}</span></figcaption>
+          <figure className="flex h-full min-h-0 w-full max-w-[1800px] flex-col items-center gap-2" onClick={(event) => event.stopPropagation()}>
+            <div className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 p-1 text-white shadow-lg backdrop-blur-sm" aria-label={zh ? "图片缩放" : "Image zoom controls"}>
+              <button type="button" onClick={() => setLightboxZoom((zoom) => Math.max(0.5, Math.round((zoom - 0.25) * 100) / 100))} aria-label={zh ? "缩小图片" : "Zoom out"} className="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-white/15">−</button>
+              <button type="button" onClick={() => setLightboxZoom(1)} aria-label={zh ? "适合屏幕" : "Fit to screen"} className="min-w-16 rounded-full px-2 py-2 text-xs tabular-nums hover:bg-white/15">{Math.round(lightboxZoom * 100)}%</button>
+              <button type="button" onClick={() => setLightboxZoom((zoom) => Math.min(4, Math.round((zoom + 0.25) * 100) / 100))} aria-label={zh ? "放大图片" : "Zoom in"} className="flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-white/15">+</button>
+              <span className="mx-1 h-5 w-px bg-white/20" aria-hidden="true" />
+              <button type="button" onClick={() => setLightboxZoom(1)} className="rounded-full px-3 py-2 text-xs hover:bg-white/15">{zh ? "适合屏幕" : "Fit"}</button>
+            </div>
+            <GuideLightboxImage guideImage={lightboxImage} imagePath={lightboxImage.src ?? `/wiki/${lightboxImage.filename}`} zoom={lightboxZoom} />
+            <figcaption className="shrink-0 pb-1 text-center text-sm text-white/85">{lightboxImage.number} · {lightboxImage.caption}<span className="mt-1 block text-xs text-white/50">{lightboxIndex + 1} / {screenshots.length} · {zh ? "使用 + / − 缩放，0 适合屏幕" : "Use + / − to zoom; 0 fits screen"}</span></figcaption>
           </figure>
           {screenshots.length > 1 && <button type="button" onClick={(event) => {event.stopPropagation(); setLightboxIndex((index) => index === null ? index : (index + 1) % screenshots.length);}} aria-label={zh ? "下一张" : "Next image"} className="absolute right-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-2xl text-white hover:bg-white/20 sm:right-5">›</button>}
         </div>
