@@ -10,11 +10,13 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {useLocale} from "../i18n/LocaleContext";
 import {
-    AccountError, deleteScheme as apiDeleteScheme, fetchMe, listSchemes, login as apiLogin,
+    AccountError, acceptCloudConsent as apiAcceptCloudConsent, deleteScheme as apiDeleteScheme,
+    fetchCloudConsent as apiFetchCloudConsent, fetchMe, listSchemes, login as apiLogin,
     logout as apiLogout, register as apiRegister, renameScheme as apiRenameScheme, saveScheme,
     schemeDetail, verifyCode as apiVerifyCode, requestCode as apiRequestCode, updateProfile as apiUpdateProfile,
     resetPassword as apiResetPassword,
-    type AccountUser, type SchemeMeta,
+    withdrawCloudConsent as apiWithdrawCloudConsent,
+    type AccountUser, type CloudConsentStatus, type SchemeMeta,
 } from "../api/account";
 
 /** 从邮箱前缀推断年级：取末两位数字且落在 20~30 → 20XX 级（如 wutc24 → 2024）。不匹配返回 null */
@@ -62,6 +64,12 @@ export type PickReason = "multiple" | "resume";
 interface AccountContextValue {
     user: AccountUser | null;
     authReady: boolean; // 首次会话探测完成
+    cloudConsent: CloudConsentStatus | null;
+    cloudConsentLoading: boolean;
+    cloudConsentError: boolean;
+    acceptCloudConsent: () => Promise<void>;
+    refreshCloudConsent: () => Promise<void>;
+    withdrawCloudConsent: (backupFingerprint: string) => Promise<void>;
     authModalOpen: boolean;
     openAuthModal: () => void;
     closeAuthModal: () => void;
@@ -88,6 +96,7 @@ interface AccountContextValue {
     rename: (id: number, name: string) => Promise<void>;
     resolveConflict: (direction: "local" | "cloud") => Promise<void>;
     refreshSchemes: () => Promise<void>;
+    syncCurrentSchemeNow: () => Promise<void>;
     /* 脏标与工作台刷新 */
     dirtyHistory: boolean;                                  // 历史记录有未同步到云端方案的改动
     workspaceVersion: number;                               // 变更时 Workspace 需重挂载（替代整页 reload）
@@ -111,6 +120,9 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
     const [user, setUser] = useState<AccountUser | null>(null);
     const [authReady, setAuthReady] = useState(false);
     const [authModalOpen, setAuthModalOpen] = useState(false);
+    const [cloudConsent, setCloudConsent] = useState<CloudConsentStatus | null>(null);
+    const [cloudConsentLoading, setCloudConsentLoading] = useState(false);
+    const [cloudConsentError, setCloudConsentError] = useState(false);
 
     /* 云端方案状态 */
     const [schemes, setSchemes] = useState<SchemeMeta[]>([]);
@@ -127,22 +139,6 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
     currentSchemeRef.current = currentSchemeId;
     const savingRef = useRef(false);
     const baseUpdatedRef = useRef<number>(0); // 当前方案的乐观锁基准版本（服务端 updated_at）
-
-    /* ---- 首次会话探测 ---- */
-    useEffect(() => {
-        let alive = true;
-        fetchMe()
-            .then((u) => {
-                if (alive) setUser(u);
-            })
-            .catch(() => undefined)
-            .finally(() => {
-                if (alive) setAuthReady(true);
-            });
-        return () => {
-            alive = false;
-        };
-    }, []);
 
     /* ---- 登录后：加载方案列表并决定绑定方式 ---- */
     const bindAfterLogin = useCallback(async (u: AccountUser) => {
@@ -178,15 +174,61 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
         setSyncState("idle");
     }, []);
 
+    const resetCloudStateForLocalUse = useCallback(() => {
+        setSchemes([]);
+        setCurrentSchemeId(null);
+        currentSchemeRef.current = null;
+        setSyncState("off");
+        setLastSyncTs(null);
+        setConflictServerTs(null);
+        setPendingPick(null);
+        setDirtyHistory(false);
+        lastSyncedSnapshot.current = localSnapshot();
+        baseUpdatedRef.current = 0;
+    }, []);
+
+    const initializeUser = useCallback(async (u: AccountUser) => {
+        setUser(u);
+        setCloudConsent(null);
+        setCloudConsentError(false);
+        setCloudConsentLoading(true);
+        resetCloudStateForLocalUse();
+        try {
+            const consent = await apiFetchCloudConsent();
+            setCloudConsent(consent);
+            if (consent.accepted) {
+                try {
+                    await bindAfterLogin(u);
+                } catch {
+                    setSyncState("error");
+                }
+            }
+        } catch {
+            setCloudConsentError(true);
+        } finally {
+            setCloudConsentLoading(false);
+        }
+    }, [bindAfterLogin, resetCloudStateForLocalUse]);
+
+    /* ---- 首次会话探测：先读取声明状态，再决定是否初始化云端方案 ---- */
     useEffect(() => {
-        if (!user) return;
-        bindAfterLogin(user).catch(() => setSyncState("error"));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.email]);
+        let alive = true;
+        fetchMe()
+            .then(async (u) => {
+                if (alive) await initializeUser(u);
+            })
+            .catch(() => undefined)
+            .finally(() => {
+                if (alive) setAuthReady(true);
+            });
+        return () => {
+            alive = false;
+        };
+    }, [initializeUser]);
 
     /* ---- 自动同步循环：轮询本地快照变化（4s；与本地保存节奏解耦，不侵入 Workspace） ---- */
     useEffect(() => {
-        if (!user || !currentSchemeId || pendingPick) return;
+        if (!user || !cloudConsent?.accepted || !currentSchemeId || pendingPick) return;
         const timer = window.setInterval(async () => {
             if (savingRef.current || conflictServerTs !== null) return;
             const snap = localSnapshot();
@@ -216,7 +258,7 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
         }, 4000);
         return () => window.clearInterval(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user, currentSchemeId, pendingPick, schemes, lastSyncTs, conflictServerTs]);
+    }, [user, cloudConsent, currentSchemeId, pendingPick, schemes, lastSyncTs, conflictServerTs]);
 
     /* ---- 认证动作 ---- */
     const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
@@ -228,9 +270,9 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             const u = await fetchMe();
             setAuthModalOpen(false);
             sessionStorage.removeItem(SCHEME_PICK_DISMISS_KEY);
-            await bindAfterLogin(u);
+            await initializeUser(u);
         },
-        [bindAfterLogin],
+        [initializeUser],
     );
 
     const register = useCallback(
@@ -239,11 +281,10 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             const u = await fetchMe();
             setAuthModalOpen(false);
             sessionStorage.removeItem(SCHEME_PICK_DISMISS_KEY);
-            // 新注册用户：云端为空 → 走 bindAfterLogin 自动建「第一套方案」
             if (!r) return;
-            await bindAfterLogin(u);
+            await initializeUser(u);
         },
-        [bindAfterLogin],
+        [initializeUser],
     );
 
     const requestCode = useCallback(async (email: string, captchaId: string, captchaAnswer: string) => {
@@ -259,8 +300,12 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
     const logout = useCallback(async () => {
         await apiLogout();
         setUser(null);
+        setCloudConsent(null);
+        setCloudConsentError(false);
+        setCloudConsentLoading(false);
         setSchemes([]);
         setCurrentSchemeId(null);
+        currentSchemeRef.current = null;
         setSyncState("off");
         setLastSyncTs(null);
         setConflictServerTs(null);
@@ -268,6 +313,50 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
         baseUpdatedRef.current = 0;
         localStorage.removeItem(SCHEME_ID_KEY);
     }, []);
+
+    const refreshCloudConsent = useCallback(async () => {
+        if (!user) return;
+        setCloudConsentLoading(true);
+        setCloudConsentError(false);
+        try {
+            const consent = await apiFetchCloudConsent();
+            setCloudConsent(consent);
+            if (consent.accepted) {
+                try {
+                    await bindAfterLogin(user);
+                } catch {
+                    setSyncState("error");
+                }
+            } else if (!consent.accepted) {
+                resetCloudStateForLocalUse();
+            }
+        } catch {
+            setCloudConsentError(true);
+        } finally {
+            setCloudConsentLoading(false);
+        }
+    }, [user, bindAfterLogin, resetCloudStateForLocalUse]);
+
+    const acceptCloudConsent = useCallback(async () => {
+        if (!user || !cloudConsent) throw new AccountError("cloud_consent_unavailable", 503);
+        const consent = await apiAcceptCloudConsent(cloudConsent.required_version);
+        setCloudConsent(consent);
+        setCloudConsentError(false);
+        try {
+            await bindAfterLogin(user);
+        } catch {
+            setSyncState("error");
+        }
+    }, [user, cloudConsent, bindAfterLogin]);
+
+    const withdrawCloudConsent = useCallback(async (backupFingerprint: string) => {
+        if (!user) throw new AccountError("unauthorized", 401);
+        const consent = await apiWithdrawCloudConsent(backupFingerprint);
+        setCloudConsent(consent);
+        resetCloudStateForLocalUse();
+        localStorage.removeItem(SCHEME_ID_KEY);
+        sessionStorage.removeItem(SCHEME_PICK_DISMISS_KEY);
+    }, [user, resetCloudStateForLocalUse]);
 
     const updateProfile = useCallback(
         async (patch: {nickname?: string; cohort?: string}) => {
@@ -279,24 +368,60 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
 
     /* ---- 方案操作 ---- */
     const refreshSchemes = useCallback(async () => {
-        if (!user) return;
+        if (!user || !cloudConsent?.accepted) {
+            setSchemes([]);
+            return;
+        }
         const {schemes: list} = await listSchemes();
         setSchemes(list);
-    }, [user]);
+    }, [user, cloudConsent]);
+
+    const syncCurrentSchemeNow = useCallback(async () => {
+        if (!user || !cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
+        const id = currentSchemeRef.current;
+        if (!id) return;
+        if (savingRef.current) throw new AccountError("sync_busy", 409);
+        const snap = localSnapshot();
+        if (snap === lastSyncedSnapshot.current) return;
+        savingRef.current = true;
+        setSyncState("syncing");
+        try {
+            const meta = schemes.find((s) => s.id === id);
+            const r = await saveScheme(meta?.name ?? defaultSchemeName(), snap, baseUpdatedRef.current);
+            lastSyncedSnapshot.current = snap;
+            baseUpdatedRef.current = r.updated_at;
+            setSchemes((prev) => prev.map((s) => (s.id === id ? {...s, updated_at: r.updated_at} : s)));
+            setSyncState("saved");
+            setLastSyncTs(Date.now());
+        } catch (e) {
+            if (e instanceof Error && e.message === "conflict") {
+                setSyncState("conflict");
+                const ce = e as Error & {serverUpdatedAt?: number};
+                setConflictServerTs(Number(ce.serverUpdatedAt ?? 0));
+            } else {
+                setSyncState("error");
+            }
+            throw e;
+        } finally {
+            savingRef.current = false;
+        }
+    }, [user, cloudConsent, schemes]);
 
     const EMPTY_SNAPSHOT = JSON.stringify({h: {}, c: {}});
 
     /** 只读拉取云端方案快照原文（不做任何本地状态切换；供学位评定「导入云端方案」等只读场景） */
     const fetchSchemeData = useCallback(async (id: number): Promise<string | null> => {
+        if (!cloudConsent?.accepted) return null;
         try {
             const detail = await schemeDetail(id);
             return detail.data;
         } catch {
             return null;
         }
-    }, []);
+    }, [cloudConsent]);
 
     const pickScheme = useCallback(async (id: number) => {
+        if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
         const detail = await schemeDetail(id);
         const local = localSnapshot();
         // 本地与目标方案不一致：把本地先保回它原来挂的云端方案（best-effort），再应用目标方案
@@ -317,12 +442,13 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
         // 工作台 state 在挂载时从 localStorage 初始化 → 仅重挂载工作台（不再整页刷新跳回主页）
         setWorkspaceVersion((v) => v + 1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [schemes]);
+    }, [schemes, cloudConsent]);
 
     /** 新建方案：默认空白（与当前数据无关）；创建后自动切换到它。
      *  切换前把本地未同步改动保回原挂的云端方案（与 pickScheme 同一保护逻辑）。 */
     const createScheme = useCallback(
         async (name: string, data: string = EMPTY_SNAPSHOT) => {
+            if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
             const prevId = currentSchemeRef.current;
             const local = localSnapshot();
             if (data === EMPTY_SNAPSHOT && prevId && local !== lastSyncedSnapshot.current) {
@@ -342,12 +468,13 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             setDirtyHistory(false);
             setWorkspaceVersion((v) => v + 1);
         },
-        [schemes],
+        [schemes, cloudConsent],
     );
 
     /** 复制云端方案为新方案（命名「XX（副本）」，重名自动加序号）；不切换，留在当前方案。 */
     const duplicateScheme = useCallback(
         async (id: number) => {
+            if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
             const src = schemes.find((s) => s.id === id);
             const detail = await schemeDetail(id);
             const base = src?.name ?? (zh ? "方案" : "Plan");
@@ -367,11 +494,12 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             }
             throw new AccountError("name_taken", 409);
         },
-        [schemes],
+        [schemes, cloudConsent],
     );
 
     const removeScheme = useCallback(
         async (id: number) => {
+            if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
             await apiDeleteScheme(id);
             const next = schemes.filter((s) => s.id !== id);
             setSchemes(next);
@@ -382,15 +510,16 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
                 if (user && next.length > 0) setPendingPick("multiple");
             }
         },
-        [schemes, currentSchemeId, user],
+        [schemes, currentSchemeId, user, cloudConsent],
     );
 
     const rename = useCallback(
         async (id: number, name: string) => {
+            if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
             await apiRenameScheme(id, name);
             setSchemes((prev) => prev.map((s) => (s.id === id ? {...s, name} : s)));
         },
-        [],
+        [cloudConsent],
     );
 
     const dismissPick = useCallback(() => {
@@ -400,6 +529,7 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
 
     const resolveConflict = useCallback(
         async (direction: "local" | "cloud") => {
+            if (!cloudConsent?.accepted) throw new AccountError("cloud_consent_required", 403);
             const id = currentSchemeRef.current;
             if (!id) return;
             if (direction === "local") {
@@ -423,7 +553,7 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             }
             setConflictServerTs(null);
         },
-        [schemes],
+        [schemes, cloudConsent],
     );
 
     const currentSchemeName = useMemo(
@@ -469,24 +599,26 @@ export const AccountProvider = ({children}: {children: ReactNode}) => {
             const u = await fetchMe();
             setAuthModalOpen(false);
             sessionStorage.removeItem(SCHEME_PICK_DISMISS_KEY);
-            await bindAfterLogin(u);
+            await initializeUser(u);
         },
-        [bindAfterLogin],
+        [initializeUser],
     );
 
     const effectiveCohort = useMemo(() => resolveCohort(user), [user]);
 
     const value = useMemo<AccountContextValue>(
         () => ({
-            user, authReady, authModalOpen, openAuthModal, closeAuthModal,
+            user, authReady, cloudConsent, cloudConsentLoading, cloudConsentError,
+            acceptCloudConsent, refreshCloudConsent, withdrawCloudConsent,
+            authModalOpen, openAuthModal, closeAuthModal,
             login, register, requestCode, verifyCode, logout, updateProfile,
             schemes, currentSchemeId, currentSchemeName, syncState, lastSyncTs,
             conflictServerTs, pendingPick, dismissPick, pickScheme, fetchSchemeData, createScheme, duplicateScheme,
-            removeScheme, rename, resolveConflict, refreshSchemes,
+            removeScheme, rename, resolveConflict, refreshSchemes, syncCurrentSchemeNow,
             dirtyHistory, workspaceVersion, resetPassword, effectiveCohort,
         }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [user, authReady, authModalOpen, schemes, currentSchemeId, currentSchemeName, syncState, lastSyncTs, conflictServerTs, pendingPick, dirtyHistory, workspaceVersion, effectiveCohort],
+        [user, authReady, cloudConsent, cloudConsentLoading, cloudConsentError, authModalOpen, schemes, currentSchemeId, currentSchemeName, syncState, lastSyncTs, conflictServerTs, pendingPick, dirtyHistory, workspaceVersion, effectiveCohort, acceptCloudConsent, refreshCloudConsent, withdrawCloudConsent, syncCurrentSchemeNow],
     );
 
     return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;

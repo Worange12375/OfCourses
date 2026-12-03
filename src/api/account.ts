@@ -18,6 +18,21 @@ export interface SchemeMeta {
     updated_at: number;
 }
 
+export interface CloudConsentStatus {
+    required_version: number;
+    accepted_version: number;
+    accepted_at: number | null;
+    accepted: boolean;
+}
+
+export interface CloudPlanBackup {
+    format: "ofcourses-cloud-schemes";
+    version: 1;
+    exported_at: number;
+    fingerprint: string;
+    plans: Array<{id: number; name: string; data: {h?: unknown; c?: unknown}; updated_at: number}>;
+}
+
 export class AccountError extends Error {
     detail: unknown;       // 后端 detail 原样保留（可能是字符串，也可能是 FastAPI 422 的数组）
     status: number;
@@ -70,6 +85,16 @@ export const updateProfile = (patch: {nickname?: string; cohort?: string}) =>
     req<AccountUser>("/vote/account/profile", patch);
 export const resetPassword = (email: string, regToken: string, newPassword: string) =>
     req<{ok: true}>("/vote/account/password/reset", {email, reg_token: regToken, new_password: newPassword});
+
+/* ---------- 云端方案声明 ---------- */
+export const fetchCloudConsent = () =>
+    req<CloudConsentStatus>("/vote/account/cloud-consent", undefined, "GET");
+export const fetchCloudPlanBackup = () =>
+    req<CloudPlanBackup>("/vote/account/cloud-consent/backup", undefined, "GET");
+export const acceptCloudConsent = (version: number) =>
+    req<CloudConsentStatus>("/vote/account/cloud-consent/accept", {version});
+export const withdrawCloudConsent = (backupFingerprint: string) =>
+    req<CloudConsentStatus>("/vote/account/cloud-consent/withdraw", {backup_fingerprint: backupFingerprint});
 
 /* ---------- 云端方案 ---------- */
 export const listSchemes = () => req<{schemes: SchemeMeta[]}>("/vote/account/schemes", undefined, "GET");

@@ -9,11 +9,11 @@
  * 首次绑定选择弹窗与乐观锁冲突弹窗也由本组件渲染。
  */
 
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useLocale} from "../i18n/LocaleContext";
 import {useAppTheme} from "../theme/ThemeContext";
 import {useAccount, type SyncState} from "./AccountContext";
-import {AccountError} from "../api/account";
+import {AccountError, fetchCloudPlanBackup, saveScheme} from "../api/account";
 import {AccountButton} from "./AccountButton";
 
 interface Props {
@@ -51,7 +51,8 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
     const {
         user, authReady, schemes, currentSchemeId, currentSchemeName, syncState, lastSyncTs,
         conflictServerTs, pendingPick, dismissPick, pickScheme, createScheme, duplicateScheme, removeScheme, rename,
-        resolveConflict, dirtyHistory,
+        resolveConflict, dirtyHistory, cloudConsent, cloudConsentLoading, cloudConsentError,
+        acceptCloudConsent, refreshCloudConsent, withdrawCloudConsent, syncCurrentSchemeNow, refreshSchemes,
     } = useAccount();
     const zh = locale === "zh";
     const [newName, setNewName] = useState("");
@@ -60,6 +61,25 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
     const [actionErr, setActionErr] = useState("");
     const [renamingId, setRenamingId] = useState<number | null>(null);
     const [renameVal, setRenameVal] = useState("");
+    const [consentChecked, setConsentChecked] = useState(false);
+    const [consentWorking, setConsentWorking] = useState(false);
+    const [withdrawMode, setWithdrawMode] = useState(false);
+    const [withdrawChecked, setWithdrawChecked] = useState(false);
+    const [backupFingerprint, setBackupFingerprint] = useState<string | null>(null);
+    const [backupPlanCount, setBackupPlanCount] = useState(0);
+    const [withdrawWorking, setWithdrawWorking] = useState(false);
+    const [restoreWorking, setRestoreWorking] = useState(false);
+    const [restoreNotice, setRestoreNotice] = useState("");
+    const restoreInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        setConsentChecked(false);
+        setWithdrawMode(false);
+        setWithdrawChecked(false);
+        setBackupFingerprint(null);
+        setBackupPlanCount(0);
+        setActionErr("");
+    }, [user?.email, cloudConsent?.required_version, cloudConsent?.accepted]);
 
     const handleCreate = async () => {
         if (!newName.trim() || creating) return;
@@ -92,6 +112,113 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
         }
     };
 
+    const handleAcceptConsent = async () => {
+        if (!consentChecked || consentWorking) return;
+        setConsentWorking(true);
+        setActionErr("");
+        try {
+            await acceptCloudConsent();
+            setConsentChecked(false);
+        } catch {
+            setActionErr(zh ? "暂时无法启用云端方案，请检查网络后重试。" : "Could not enable cloud plans. Check your connection and retry.");
+        } finally {
+            setConsentWorking(false);
+        }
+    };
+
+    const handleExportCloudBackup = async () => {
+        setActionErr("");
+        setBackupFingerprint(null);
+        setBackupPlanCount(0);
+        try {
+            await syncCurrentSchemeNow();
+            const bundle = await fetchCloudPlanBackup();
+            const blob = new Blob([JSON.stringify(bundle, null, 2)], {type: "application/json;charset=utf-8"});
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = `ofcourses-cloud-plans-${new Date(bundle.exported_at * 1000).toISOString().slice(0, 10)}.json`;
+            anchor.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setBackupFingerprint(bundle.fingerprint);
+            setBackupPlanCount(bundle.plans.length);
+        } catch {
+            setActionErr(zh ? "导出失败，方案尚未删除。请检查网络后重试。" : "Export failed; no plans were deleted. Check your connection and retry.");
+        }
+    };
+
+    const handleWithdrawConsent = async () => {
+        if (!backupFingerprint || !withdrawChecked || withdrawWorking) return;
+        setWithdrawWorking(true);
+        setActionErr("");
+        try {
+            await withdrawCloudConsent(backupFingerprint);
+            setWithdrawMode(false);
+            setWithdrawChecked(false);
+            setBackupFingerprint(null);
+            setBackupPlanCount(0);
+        } catch (e) {
+            if (e instanceof AccountError && e.detail === "backup_outdated") {
+                setBackupFingerprint(null);
+                setBackupPlanCount(0);
+                setWithdrawChecked(false);
+                setActionErr(zh ? "导出后云端方案又发生了变化。请重新导出最新备份，再确认撤回。" : "Cloud plans changed after export. Export a fresh backup before withdrawing.");
+            } else {
+                setActionErr(zh ? "撤回失败，云端方案状态未更改。请检查网络后重试。" : "Withdrawal failed. Cloud plans were not changed; check your connection and retry.");
+            }
+        } finally {
+            setWithdrawWorking(false);
+        }
+    };
+
+    const handleRestoreCloudBackup = async (file: File) => {
+        setRestoreWorking(true);
+        setRestoreNotice("");
+        try {
+            if (file.size > 8 * 1024 * 1024) throw new Error("backup_too_large");
+            const bundle = JSON.parse(await file.text()) as {
+                format?: string;
+                version?: number;
+                plans?: Array<{name?: string; data?: unknown}>;
+            };
+            if (bundle.format !== "ofcourses-cloud-schemes" || bundle.version !== 1 || !Array.isArray(bundle.plans)) {
+                throw new Error("invalid_cloud_backup");
+            }
+            if (bundle.plans.length > 50) throw new Error("too_many_plans");
+            const existingNames = new Set(schemes.map((scheme) => scheme.name));
+            let restored = 0;
+            for (const [index, plan] of bundle.plans.entries()) {
+                if (!plan.data || typeof plan.data !== "object" || Array.isArray(plan.data)) throw new Error("invalid_plan_data");
+                const data = JSON.stringify(plan.data);
+                if (new TextEncoder().encode(data).length > 256 * 1024) throw new Error("plan_too_large");
+                const base = (plan.name?.trim() || (zh ? `恢复方案 ${index + 1}` : `Restored plan ${index + 1}`)).slice(0, 20);
+                const suffixId = Math.random().toString(36).slice(2, 7);
+                const suffix = zh ? `（恢复 ${suffixId}）` : ` (restored ${suffixId})`;
+                let name = `${base}${suffix}`.slice(0, 40);
+                let attempt = 2;
+                while (existingNames.has(name)) {
+                    const ending = zh ? `（${attempt}）` : ` (${attempt})`;
+                    name = `${base.slice(0, 40 - suffix.length - ending.length)}${suffix}${ending}`;
+                    attempt += 1;
+                }
+                await saveScheme(name, data, 0);
+                existingNames.add(name);
+                restored += 1;
+            }
+            await refreshSchemes();
+            setRestoreNotice(zh ? `已恢复 ${restored} 套方案；每套均以“恢复”副本创建，未覆盖现有方案。` : `Restored ${restored} plans as copies; existing plans were not replaced.`);
+        } catch (e) {
+            const detail = e instanceof Error ? e.message : "restore_failed";
+            setRestoreNotice(zh
+                ? (detail === "invalid_cloud_backup" ? "文件不是有效的云端方案备份。" : "恢复未完成。请查看方案列表；如仅恢复了一部分，请不要重复导入，以免产生重复副本。")
+                : (detail === "invalid_cloud_backup" ? "This is not a valid cloud plan backup." : "Restore did not complete. Check the plan list; avoid importing again if some copies were already restored."));
+            await refreshSchemes().catch(() => undefined);
+        } finally {
+            setRestoreWorking(false);
+            if (restoreInputRef.current) restoreInputRef.current.value = "";
+        }
+    };
+
     if (!open || !authReady) return null;
 
     const st = syncLabel(syncState, lastSyncTs, zh);
@@ -104,6 +231,8 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
     /* 未绑定任何云端方案时的归属说明 */
     const ownership = !user
         ? (zh ? "本地方案（未登录，仅存本机）" : "Local plan (not signed in)")
+        : !cloudConsent?.accepted
+            ? (zh ? "本地方案（云端方案未启用）" : "Local plan (cloud plans not enabled)")
         : currentSchemeId
             ? `${zh ? "云端方案" : "Cloud"} · ${currentSchemeName ?? ""}`
             : (zh ? "新建方案（尚未保存到云端）" : "New plan (not saved to cloud yet)");
@@ -178,7 +307,16 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
 
                 {/* 云端方案区 */}
                 {user ? (
+                    cloudConsent?.accepted ? (
                     <div>
+                        {syncState === "error" && (
+                            <div className={`mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[11px] ${isDark ? "border-orange-400/20 bg-orange-400/[0.04] text-orange-200/80" : "border-orange-200 bg-orange-50 text-orange-700"}`}>
+                                <span>{zh ? "云端方案暂时未能加载或同步。" : "Cloud plans could not be loaded or synced."}</span>
+                                <button onClick={() => void refreshCloudConsent()} className={`cursor-pointer rounded border px-2 py-1 ${isDark ? "border-white/15" : "border-orange-300 bg-white"}`}>
+                                    {zh ? "重新连接" : "Retry"}
+                                </button>
+                            </div>
+                        )}
                         <div className={`mb-1.5 text-xs font-semibold ${isDark ? "text-white/70" : "text-gray-600"}`}>
                             {zh ? "云端方案" : "Cloud plans"}
                         </div>
@@ -262,6 +400,27 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
                                 );
                             })}
                         </div>
+                        <input
+                            ref={restoreInputRef}
+                            type="file"
+                            accept=".json,application/json"
+                            className="hidden"
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void handleRestoreCloudBackup(file);
+                            }}
+                        />
+                        <button
+                            disabled={restoreWorking}
+                            onClick={() => restoreInputRef.current?.click()}
+                            className={`mt-2 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] ${isDark ? "border-white/10 text-white/65 hover:bg-white/5" : "border-gray-200 text-gray-600 hover:bg-gray-50"} ${restoreWorking ? "opacity-40" : ""}`}
+                        >
+                            {restoreWorking ? (zh ? "正在恢复…" : "Restoring…") : (zh ? "从云端备份恢复方案" : "Restore from cloud backup")}
+                        </button>
+                        <div className={`mt-1 text-[10px] ${isDark ? "text-white/35" : "text-gray-400"}`}>
+                            {zh ? "恢复会为每套方案创建副本，不覆盖现有方案。" : "Restoring creates copies and does not replace existing plans."}
+                        </div>
+                        {restoreNotice && <div className={`mt-1 text-[10px] ${restoreNotice.startsWith(zh ? "已恢复" : "Restored") ? (isDark ? "text-blue-300" : "text-blue-700") : "text-red-400"}`}>{restoreNotice}</div>}
                         {/* 新建空白方案 */}
                         <div className="mt-2 flex gap-1.5">
                             <input
@@ -284,7 +443,96 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
                             </button>
                         </div>
                         {actionErr && <div className="mt-1.5 text-[10px] text-red-400">{actionErr}</div>}
+                        {!withdrawMode ? (
+                            <button
+                                onClick={() => { setWithdrawMode(true); setWithdrawChecked(false); setBackupFingerprint(null); setBackupPlanCount(0); setActionErr(""); }}
+                                className={`mt-3 cursor-pointer border-none bg-transparent p-0 text-[10px] underline ${isDark ? "text-white/35 hover:text-white/60" : "text-gray-400 hover:text-gray-600"}`}
+                            >
+                                {zh ? "撤回云端方案同意并删除云端数据" : "Withdraw consent and delete cloud plans"}
+                            </button>
+                        ) : (
+                            <div className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${isDark ? "border-red-400/20 bg-red-400/[0.04] text-white/70" : "border-red-200 bg-red-50/60 text-gray-700"}`}>
+                                <div className={`font-semibold ${isDark ? "text-red-300" : "text-red-700"}`}>
+                                    {zh ? "撤回前先导出云端方案" : "Export cloud plans before withdrawing"}
+                                </div>
+                                <p className="mb-2 mt-1">
+                                    {zh
+                                        ? "撤回后，服务器会删除此账号下的全部云端方案，并停止云端同步；账号登录和本机工作台数据不受影响。服务器备份情况尚未确认，请自行保存导出的文件。之后重新启用云端方案时，可以从该文件恢复方案副本。"
+                                        : "Withdrawing deletes every cloud plan for this account and stops cloud sync. Your account and this browser's workspace remain. Server backup availability has not been confirmed, so keep the exported file. You can restore plan copies from it after enabling cloud plans again."}
+                                </p>
+                                <button
+                                    onClick={handleExportCloudBackup}
+                                    className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium ${isDark ? "border-white/15 text-white/80 hover:bg-white/5" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}
+                                >
+                                    {backupFingerprint
+                                        ? (zh ? `已导出 ${backupPlanCount} 套方案，再次导出` : `Exported ${backupPlanCount} plans · Export again`)
+                                        : (zh ? `导出全部云端方案（${schemes.length} 套）` : `Export all cloud plans (${schemes.length})`)}
+                                </button>
+                                <label className="mt-2 flex cursor-pointer items-start gap-2">
+                                    <input type="checkbox" checked={withdrawChecked} onChange={(e) => setWithdrawChecked(e.target.checked)} className="mt-0.5" />
+                                    <span>{zh ? "我已下载并妥善保存备份，理解撤回后服务器上的云端方案将被删除。" : "I have downloaded and saved the backup, and understand the server-side cloud plans will be deleted."}</span>
+                                </label>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                        disabled={!backupFingerprint || !withdrawChecked || withdrawWorking}
+                                        onClick={handleWithdrawConsent}
+                                        className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium ${isDark ? "border-red-400/30 bg-red-400/10 text-red-300 hover:bg-red-400/15" : "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"} ${!backupFingerprint || !withdrawChecked || withdrawWorking ? "opacity-40" : ""}`}
+                                    >
+                                        {withdrawWorking ? (zh ? "正在删除…" : "Deleting…") : (zh ? "撤回同意并删除云端方案" : "Withdraw and delete cloud plans")}
+                                    </button>
+                                    <button
+                                        onClick={() => { setWithdrawMode(false); setWithdrawChecked(false); setBackupFingerprint(null); setBackupPlanCount(0); setActionErr(""); }}
+                                        className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs ${isDark ? "border-white/10 text-white/55" : "border-gray-200 text-gray-500"}`}
+                                    >{zh ? "取消" : "Cancel"}</button>
+                                </div>
+                                {actionErr && <div className="mt-2 text-[10px] text-red-400">{actionErr}</div>}
+                            </div>
+                        )}
                     </div>
+                    ) : (
+                        <div className={`rounded-xl border p-3 text-xs leading-relaxed ${isDark ? "border-white/10 bg-white/[0.03] text-white/65" : "border-gray-200 bg-gray-50 text-gray-600"}`}>
+                            <div className={`mb-2 text-sm font-semibold ${isDark ? "text-white/90" : "text-gray-800"}`}>
+                                {zh ? "启用云端方案前，请阅读并同意说明" : "Review and accept before enabling cloud plans"}
+                            </div>
+                            {cloudConsentLoading ? (
+                                <div>{zh ? "正在核验声明状态…" : "Checking consent status…"}</div>
+                            ) : cloudConsentError || !cloudConsent ? (
+                                <div>
+                                    <div>{zh ? "暂时无法核验声明状态，云端方案保持关闭；本机工作台仍可使用。" : "Consent status could not be checked. Cloud plans remain off; local workspace is still available."}</div>
+                                    <button onClick={() => void refreshCloudConsent()} className={`mt-2 cursor-pointer rounded-lg border px-3 py-1.5 text-xs ${isDark ? "border-white/15 text-white/75" : "border-gray-300 bg-white text-gray-700"}`}>
+                                        {zh ? "重新检查" : "Retry"}
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className={`space-y-2 rounded-lg border p-2.5 text-[11px] leading-relaxed ${isDark ? "border-white/10 bg-black/10 text-white/60" : "border-gray-200 bg-white text-gray-600"}`}>
+                                        <p><strong>{zh ? "保存内容：" : "Data stored: "}</strong>{zh ? "云端方案名称，以及工作台各学期的课程记录和自定义课程快照。" : "Cloud plan names and snapshots of Workspace course history and custom courses for each semester."}</p>
+                                        <p><strong>{zh ? "用途与访问：" : "Purpose and access: "}</strong>{zh ? "用于跨设备同步和管理多套方案。方案不会公开展示，只会在你登录后供账号使用；网站运营者在服务器维护时可能接触到存储数据。" : "Used to sync across devices and manage multiple plans. Plans are not public and are available through your signed-in account; the site operator may access stored data for server maintenance."}</p>
+                                        <p><strong>{zh ? "备份与风险：" : "Backups and risk: "}</strong>{zh ? "目前尚未确认服务器备份机制。请定期使用本窗口下方的本地 JSON 备份功能，将文件保存在自己可访问的位置。" : "The server backup process has not been confirmed. Regularly export a local JSON backup below and keep it somewhere you can access."}</p>
+                                        <p><strong>{zh ? "启用后的行为：" : "What happens after enabling: "}</strong>{zh ? "如果账号没有云端方案，网站会将本浏览器当前工作台数据创建为第一套云端方案；之后工作台的改动会自动同步。若账号已有方案，你可以先选择要使用的方案。" : "If your account has no cloud plans, this browser's current Workspace data will be uploaded as the first plan. Workspace changes will then sync automatically. If plans already exist, you can choose which one to use."}</p>
+                                        <p>{zh ? "你可以随时先导出全部云端方案，再撤回同意。撤回会删除服务器上的全部云端方案并停止云端同步；账号和本机工作台数据会保留。之后重新启用云端方案时，可以从导出的文件恢复方案副本。" : "You can export all cloud plans and withdraw consent later. Withdrawal deletes all server-side cloud plans and stops cloud sync; your account and this browser's Workspace data remain. After enabling cloud plans again, you can restore copies from the exported file."}</p>
+                                    </div>
+                                    <label className="mt-2 flex cursor-pointer items-start gap-2">
+                                        <input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-0.5" />
+                                        <span>{zh ? "我已阅读并理解以上说明，同意启用云端方案。" : "I have read and understood the statement and agree to enable cloud plans."}</span>
+                                    </label>
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                        <button
+                                            disabled={!consentChecked || consentWorking || cloudConsentLoading}
+                                            onClick={handleAcceptConsent}
+                                            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium ${isDark ? "border-blue-400/30 bg-blue-400/10 text-blue-200 hover:bg-blue-400/15" : "border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100"} ${!consentChecked || consentWorking ? "opacity-40" : ""}`}
+                                        >
+                                            {consentWorking ? (zh ? "正在启用…" : "Enabling…") : (zh ? "同意并启用云端方案" : "Agree and enable cloud plans")}
+                                        </button>
+                                        <span className={`text-[10px] ${isDark ? "text-white/35" : "text-gray-400"}`}>
+                                            {zh ? "未同意也可以继续使用本机方案。" : "You can keep using local plans without accepting."}
+                                        </span>
+                                    </div>
+                                    {actionErr && <div className="mt-2 text-[10px] text-red-400">{actionErr}</div>}
+                                </>
+                            )}
+                        </div>
+                    )
                 ) : (
                     <div className={`rounded-xl border px-3 py-3 text-xs leading-relaxed ${isDark ? "border-white/10 text-white/50" : "border-gray-200 text-gray-500"}`}>
                         {zh ? "登录后可以把当前方案保存到云端，跨设备同步、多套方案自由切换。" : "Sign in to save plans to the cloud and sync across devices."}

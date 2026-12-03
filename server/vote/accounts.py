@@ -67,6 +67,7 @@ NICK_RE = re.compile(r"^[\w\u4e00-\u9fff\u3040-\u30ff-]{2,24}$", re.UNICODE)
 # cohort：'' 未设 / 'auto' 由邮箱前缀自动推断 / '20XX' 手动指定入学年
 COHORT_RE = re.compile(r"^(auto|20[0-9]{2})$")
 PBKDF2_ITERS = 240_000
+CLOUD_CONSENT_VERSION = 1
 
 # ---------- 限流桶（独立于 main 的投票桶，互不占用；与 main._hit 配套用 defaultdict） ----------
 _code_email_hits: Dict[str, Deque[float]] = defaultdict(deque)  # 同邮箱验证码请求（配合 DB 冷却再限 5 次/时）
@@ -122,6 +123,22 @@ def register_account_routes() -> None:
     def acc_profile(payload: ProfileIn, request: Request):
         return _profile(payload, request)
 
+    @app.get("/vote/account/cloud-consent")
+    def acc_cloud_consent(request: Request):
+        return _cloud_consent_status(request)
+
+    @app.get("/vote/account/cloud-consent/backup")
+    def acc_cloud_consent_backup(request: Request):
+        return _cloud_consent_backup(request)
+
+    @app.post("/vote/account/cloud-consent/accept")
+    def acc_cloud_consent_accept(payload: CloudConsentAcceptIn, request: Request):
+        return _cloud_consent_accept(payload, request)
+
+    @app.post("/vote/account/cloud-consent/withdraw")
+    def acc_cloud_consent_withdraw(payload: CloudConsentWithdrawIn, request: Request):
+        return _cloud_consent_withdraw(payload, request)
+
     @app.get("/vote/account/schemes")
     def acc_schemes(request: Request):
         return _schemes_list(request)
@@ -176,6 +193,14 @@ class ProfileIn(BaseModel):
     cohort: str | None = Field(default=None, max_length=4)
 
 
+class CloudConsentAcceptIn(BaseModel):
+    version: int = Field(ge=1)
+
+
+class CloudConsentWithdrawIn(BaseModel):
+    backup_fingerprint: str = Field(min_length=64, max_length=64)
+
+
 class SchemeSaveIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     data: str = Field(min_length=2, max_length=256 * 1024)  # 整份方案 JSON 快照
@@ -217,6 +242,10 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
     cols = [r[1] for r in conn.execute("PRAGMA table_info(users);")]
     if "last_nick_change" not in cols:
         conn.execute("ALTER TABLE users ADD COLUMN last_nick_change INTEGER NOT NULL DEFAULT 0;")
+    if "cloud_consent_version" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN cloud_consent_version INTEGER NOT NULL DEFAULT 0;")
+    if "cloud_consent_at" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN cloud_consent_at INTEGER NOT NULL DEFAULT 0;")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS acc_sessions (
@@ -642,10 +671,152 @@ def _profile(payload: ProfileIn, request: Request):
     return _me(request)
 
 
-def _schemes_list(request: Request):
+def _cloud_consent_payload(version: int, accepted_at: int) -> dict:
+    return {
+        "required_version": CLOUD_CONSENT_VERSION,
+        "accepted_version": version,
+        "accepted_at": accepted_at or None,
+        "accepted": version == CLOUD_CONSENT_VERSION,
+    }
+
+
+def _cloud_consent_status(request: Request):
     user = _current_user(request)
     if not user:
         return _unauthorized()
+    conn = _dep["connect"]()
+    try:
+        row = conn.execute(
+            "SELECT cloud_consent_version, cloud_consent_at FROM users WHERE id = ?;",
+            (user["user_id"],),
+        ).fetchone()
+    finally:
+        conn.close()
+    return JSONResponse(
+        _cloud_consent_payload(int(row[0] or 0), int(row[1] or 0)),
+        headers={"Cache-Control": "no-store, private"},
+    )
+
+
+def _cloud_consent_accept(payload: CloudConsentAcceptIn, request: Request):
+    if not _dep["same_origin"](request):
+        return JSONResponse({"detail": "cross-site request blocked"}, status_code=403)
+    user = _current_user(request)
+    if not user:
+        return _unauthorized()
+    if payload.version != CLOUD_CONSENT_VERSION:
+        return JSONResponse(
+            {"detail": "consent_version_mismatch", "required_version": CLOUD_CONSENT_VERSION},
+            status_code=409,
+        )
+    now = int(time.time())
+    conn = _dep["connect"]()
+    try:
+        conn.execute(
+            "UPDATE users SET cloud_consent_version = ?, cloud_consent_at = ? WHERE id = ?;",
+            (CLOUD_CONSENT_VERSION, now, user["user_id"]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return _cloud_consent_payload(CLOUD_CONSENT_VERSION, now)
+
+
+def _cloud_plans_fingerprint(rows) -> str:
+    manifest = [[int(row[0]), str(row[1]), int(row[2])] for row in rows]
+    raw = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _cloud_consent_backup(request: Request):
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
+    conn = _dep["connect"]()
+    try:
+        rows = conn.execute(
+            "SELECT id, name, data, updated_at FROM user_schemes WHERE user_id = ? ORDER BY id;",
+            (user["user_id"],),
+        ).fetchall()
+    finally:
+        conn.close()
+    manifest = [[row[0], row[1], row[3]] for row in rows]
+    return JSONResponse(
+        {
+            "format": "ofcourses-cloud-schemes",
+            "version": 1,
+            "exported_at": int(time.time()),
+            "fingerprint": _cloud_plans_fingerprint(manifest),
+            "plans": [
+                {"id": row[0], "name": row[1], "data": json.loads(row[2]), "updated_at": row[3]}
+                for row in rows
+            ],
+        },
+        headers={"Cache-Control": "no-store, private"},
+    )
+
+
+def _cloud_consent_withdraw(payload: CloudConsentWithdrawIn, request: Request):
+    if not _dep["same_origin"](request):
+        return JSONResponse({"detail": "cross-site request blocked"}, status_code=403)
+    user = _current_user(request)
+    if not user:
+        return _unauthorized()
+    conn = _dep["connect"]()
+    try:
+        conn.execute("BEGIN IMMEDIATE;")
+        consent = conn.execute(
+            "SELECT cloud_consent_version FROM users WHERE id = ?;",
+            (user["user_id"],),
+        ).fetchone()
+        if not consent or int(consent[0] or 0) != CLOUD_CONSENT_VERSION:
+            conn.rollback()
+            return JSONResponse({"detail": "cloud_consent_required"}, status_code=403)
+        rows = conn.execute(
+            "SELECT id, name, updated_at FROM user_schemes WHERE user_id = ? ORDER BY id;",
+            (user["user_id"],),
+        ).fetchall()
+        if not secrets.compare_digest(_cloud_plans_fingerprint(rows), payload.backup_fingerprint):
+            conn.rollback()
+            return JSONResponse({"detail": "backup_outdated"}, status_code=409)
+        conn.execute("DELETE FROM user_schemes WHERE user_id = ?;", (user["user_id"],))
+        conn.execute(
+            "UPDATE users SET cloud_consent_version = 0, cloud_consent_at = 0 WHERE id = ?;",
+            (user["user_id"],),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+    return _cloud_consent_payload(0, 0)
+
+
+def _require_current_cloud_consent(request: Request):
+    user = _current_user(request)
+    if not user:
+        return None, _unauthorized()
+    conn = _dep["connect"]()
+    try:
+        row = conn.execute(
+            "SELECT cloud_consent_version FROM users WHERE id = ?;",
+            (user["user_id"],),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row or int(row[0] or 0) != CLOUD_CONSENT_VERSION:
+        return None, JSONResponse(
+            {"detail": "cloud_consent_required", "required_version": CLOUD_CONSENT_VERSION},
+            status_code=403,
+        )
+    return user, None
+
+
+def _schemes_list(request: Request):
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
     conn = _dep["connect"]()
     try:
         rows = conn.execute(
@@ -660,9 +831,9 @@ def _schemes_list(request: Request):
 def _schemes_save(payload: SchemeSaveIn, request: Request):
     if not _dep["same_origin"](request):
         return JSONResponse({"detail": "cross-site request blocked"}, status_code=403)
-    user = _current_user(request)
-    if not user:
-        return _unauthorized()
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
     try:
         json.loads(payload.data)  # 只做合法性校验，原样存储
     except Exception:
@@ -703,9 +874,9 @@ def _schemes_save(payload: SchemeSaveIn, request: Request):
 
 
 def _schemes_detail(id: int, request: Request):
-    user = _current_user(request)
-    if not user:
-        return _unauthorized()
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
     conn = _dep["connect"]()
     try:
         row = conn.execute(
@@ -722,9 +893,9 @@ def _schemes_detail(id: int, request: Request):
 def _schemes_delete(payload: SchemeDeleteIn, request: Request):
     if not _dep["same_origin"](request):
         return JSONResponse({"detail": "cross-site request blocked"}, status_code=403)
-    user = _current_user(request)
-    if not user:
-        return _unauthorized()
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
     conn = _dep["connect"]()
     try:
         conn.execute("DELETE FROM user_schemes WHERE id = ? AND user_id = ?;", (payload.id, user["user_id"]))
@@ -737,9 +908,9 @@ def _schemes_delete(payload: SchemeDeleteIn, request: Request):
 def _schemes_rename(payload: SchemeRenameIn, request: Request):
     if not _dep["same_origin"](request):
         return JSONResponse({"detail": "cross-site request blocked"}, status_code=403)
-    user = _current_user(request)
-    if not user:
-        return _unauthorized()
+    user, error = _require_current_cloud_consent(request)
+    if error:
+        return error
     conn = _dep["connect"]()
     try:
         # 目标名已存在同用户方案 → 拒绝重命名（保持乐观锁语义干净）
