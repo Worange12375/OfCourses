@@ -2598,7 +2598,7 @@ const GUIDE_ZH: GuideArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "课程显示上限滑杆控制当前画面同时显示多少课程节点。如果画面较拥挤，可适当调低上限；需要查看更多课程时，再提高上限。你可以通过设置合理的呈现节点数上限和图钉功能达到最佳的展示效果。\nTips：推荐以142作为最大节点展示数，以充分展开专业交叉模块课程。"
+            "text": "课程显示上限滑杆控制当前画面同时显示多少课程节点。如果画面较拥挤，可适当调低上限；需要查看更多课程时，再提高上限。你可以通过设置合理的呈现节点数上限和图钉功能达到最佳的展示效果。"
           }
         ]
       },
@@ -4991,7 +4991,7 @@ const GUIDE_EN: GuideArticle[] = [
           },
           {
             "type": "paragraph",
-            "text": "The course display limit controls how many course nodes appear at once. Lower it if the map is crowded; raise it to see more courses. Adjust the node limit and pin important groups to make the view easier to read. A maximum of 142 nodes is recommended to display the cross-disciplinary modules."
+            "text": "The course display limit controls how many course nodes appear at once. Lower it if the map is crowded; raise it to see more courses. Adjust the node limit and pin important groups to make the view easier to read."
           }
         ]
       },
