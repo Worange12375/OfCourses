@@ -8,6 +8,8 @@ import {
   type RelClass,
   type GroupRel,
 } from "./mindmapShared";
+import CourseDetailModal from "./CourseDetailModal";
+import {reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
 
 /* ============ 关系图：聚焦式二分网络 ============
  * 视图模型（对应你最初的两个需求）：
@@ -72,6 +74,7 @@ export function CurriculumRelationMap({mobile}: {mobile?: boolean}) {
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(init.selectedGroupIds);
 
   const [focusCourseId, setFocusCourseId] = useState<string | null>(null);
+  const [detailCourseId, setDetailCourseId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState<"all" | RelClass>("all");
 
@@ -238,6 +241,9 @@ export function CurriculumRelationMap({mobile}: {mobile?: boolean}) {
       return true;
     });
   }, [idx, search, classFilter]);
+  useEffect(() => {
+    if (search.trim() && filteredCourses.length > 0) reportLaunchTaskProgress("curriculum-map-search");
+  }, [search, filteredCourses.length]);
 
   const groupsByClass = useMemo(() => {
     const map: Record<RelClass, GroupRel[]> = {"Ⅰ类": [], "Ⅱ类": [], "Ⅲ类": []};
@@ -456,6 +462,7 @@ export function CurriculumRelationMap({mobile}: {mobile?: boolean}) {
           <>
             <div className="px-2 pb-1">
               <input
+                data-quest="map-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={zh ? "搜索课程…" : "Search course…"}
@@ -625,7 +632,15 @@ export function CurriculumRelationMap({mobile}: {mobile?: boolean}) {
             </button>
           </div>
         )}
+        {mode === "course" && focusCourse && (
+          <button
+            type="button"
+            onClick={() => setDetailCourseId(focusCourse.courseId)}
+            className={`absolute left-2 top-2 z-10 rounded-md border px-2.5 py-1.5 text-[10px] font-medium shadow-sm ${chipOff} ${isDark ? "bg-[#16161f]/90" : "bg-white/90"}`}
+          >{zh ? "课程详情" : "Course details"}</button>
+        )}
       </div>
+      {detailCourseId && <CourseDetailModal courseId={detailCourseId} onClose={() => setDetailCourseId(null)} />}
     </div>
   );
 }

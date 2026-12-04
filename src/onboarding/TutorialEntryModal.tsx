@@ -7,12 +7,13 @@ interface Props {
   pageContext?: boolean;
   onStart: () => void;
   onOpenWiki: () => void;
+  onOpenTasks: () => void;
   globalActions?: {onStart: () => void; onOpenWiki: () => void};
   onClose: () => void;
 }
 
 /** One tutorial hub shared by the navigation entry and every page context. */
-export function TutorialEntryModal({title, description, pageContext = false, onStart, onOpenWiki, globalActions, onClose}: Props) {
+export function TutorialEntryModal({title, description, pageContext = false, onStart, onOpenWiki, onOpenTasks, globalActions, onClose}: Props) {
   const {locale} = useLocale();
   const {theme} = useAppTheme();
   const zh = locale === "zh";
@@ -41,6 +42,12 @@ export function TutorialEntryModal({title, description, pageContext = false, onS
             <span className="block text-sm font-semibold">{pageContext ? (zh ? "本页详细教程 · 图文版" : "Detailed guide · this page") : (zh ? "完整详细教程 · 图文 Wiki" : "Detailed guide · full Wiki")}</span>
             <span className={`mt-1 block text-xs leading-relaxed ${muted}`}>{pageContext ? (zh ? "查看完整步骤、界面截图和使用注意事项。" : "Read the full steps, screenshots, and practical notes.") : (zh ? "按功能查找完整步骤、界面截图和常见问题。" : "Browse full instructions, screenshots, and common questions by feature.")}</span>
             <span className="mt-4 block text-xs font-semibold text-sky-500">{zh ? "阅读详细教程 →" : "Read detailed guide →"}</span>
+          </button>
+        </div>
+        <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 ${isDark ? "border-white/10" : "border-gray-100"}`}>
+          <span className={`text-xs ${muted}`}>{zh ? "想按任务逐步熟悉网站？" : "Prefer learning through guided tasks?"}</span>
+          <button type="button" onClick={onOpenTasks} className={`rounded-lg px-2 py-1 text-xs font-medium transition-colors ${isDark ? "text-amber-200/75 hover:bg-amber-100/10 hover:text-amber-100" : "text-amber-700 hover:bg-amber-50 hover:text-amber-800"}`}>
+            {zh ? "查看启航任务 →" : "Explore Launch Tasks →"}
           </button>
         </div>
         {globalActions && (

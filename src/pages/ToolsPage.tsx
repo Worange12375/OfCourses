@@ -13,6 +13,7 @@ import {useAccount} from "@/account/AccountContext";
 import enData from "@/data/courses_en.json";
 import {useOnboarding} from "../onboarding/OnboardingContext";
 import type {TourStep} from "../onboarding/types";
+import {LAUNCH_TASK_UI_EVENT, reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
 
 type HistoryData = Record<string, string[]>;
 
@@ -177,7 +178,19 @@ export const ToolsPage = ({mobile}: ToolsPageProps) => {
   });
   useEffect(() => {
     try { sessionStorage.setItem(TOOL_PAGE_RESTORE_KEY, toolPage); } catch { /* 隐私模式忽略 */ }
+    if (toolPage === "ai") reportLaunchTaskProgress("explore-ai");
+    if (toolPage === "review") reportLaunchTaskProgress("explore-reviews");
   }, [toolPage]);
+  useEffect(() => {
+    const onTaskUi = (event: Event) => {
+      const target = (event as CustomEvent<{target?: string}>).detail?.target;
+      if (target === "tools-degree") setToolPage("degree");
+      if (target === "tools-ai") setToolPage("ai");
+      if (target === "tools-review") setToolPage("review");
+    };
+    window.addEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+    return () => window.removeEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+  }, []);
   const toolTourSteps = useMemo<TourStep[]>(() => [
     {
       id: "tools-degree-data",
@@ -1060,6 +1073,11 @@ export const ToolsPage = ({mobile}: ToolsPageProps) => {
 
     return results.sort((a, b) => b.pct - a.pct);
   }, [historyData, allGroups, groupCourseSet, courseCreditsMap, moduleGroupInfo, groupModuleMap, allSelectedIds, locale, categoryCourseSets, cedPick, cePick]);
+  useEffect(() => {
+    if (!historyData) return;
+    reportLaunchTaskProgress("degree-data-imported");
+    if (trackProgresses.length > 0) reportLaunchTaskProgress("degree-track-viewed");
+  }, [historyData, trackProgresses.length]);
 
   const allSelectedCount = allSelectedIds.size;
 
@@ -1240,7 +1258,7 @@ export const ToolsPage = ({mobile}: ToolsPageProps) => {
                 ? "「导入本地数据」读取工作台导出的 JSON 文件；「导入云端方案」从账号下的云端方案列表中任选一份导入（未登录时自动改为导入本浏览器的工作台数据）。导入后系统将自动计算各专业学位的获取进度。"
                 : "\"Import Local Data\" reads a JSON file exported from the Workspace; \"Import Cloud Plan\" lets you pick any cloud plan under your account (falls back to this browser's workspace data when signed out). Degree progress is computed automatically after import."}
             </div>
-            <div data-tour="degree-import" className="flex flex-wrap items-center gap-2">
+            <div data-tour="degree-import" data-quest="degree-source" className="flex flex-wrap items-center gap-2">
               <Button onClick={() => fileInputRef.current?.click()}>
                 {locale === "zh" ? "导入本地数据" : "Import Local Data"}
               </Button>
@@ -1370,7 +1388,7 @@ export const ToolsPage = ({mobile}: ToolsPageProps) => {
               </span>
             </Header>
             <Content>
-            <div className={`${mobile ? "px-3" : "px-4"} py-3 grid grid-cols-1 md:grid-cols-2 gap-3`}>
+            <div data-quest="degree-results" className={`${mobile ? "px-3" : "px-4"} py-3 grid grid-cols-1 md:grid-cols-2 gap-3`}>
                 {trackProgresses.slice(0, 8).map((tp) => (
                   <div
                     key={tp.trackCode}

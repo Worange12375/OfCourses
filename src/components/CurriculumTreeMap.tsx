@@ -6,6 +6,8 @@ import {useLocale} from "../i18n/LocaleContext";
 import {useMindMapState, PERF_MAX, MIN_MAX, MAIN_SCHEME_COURSES, buildSearchIndex, searchTargets, SCOPE_OPTIONS} from "./mindmapShared";
 import type {SearchScope, SearchHit, SearchTarget} from "./mindmapShared";
 import {SearchScopeSelect} from "./SearchScopeSelect";
+import CourseDetailModal from "./CourseDetailModal";
+import {reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
 
 
 /* ============ 布局常量 ============ */
@@ -95,6 +97,7 @@ export const CurriculumTreeMap = ({mobile}: {mobile?: boolean}) => {
     const [otherScopeInfo, setOtherScopeInfo] = useState<{scope: "main" | "basis"; count: number} | null>(null);
     const [confirmExpand, setConfirmExpand] = useState<{needed: number; base: Set<string>} | null>(null);
     const [showCollapseConfirm, setShowCollapseConfirm] = useState(false);
+    const [detailCourseId, setDetailCourseId] = useState<string | null>(null);
     const expandSnapshot = useRef<Set<string> | null>(null);
 
     // 展开一组目标节点（全部框出），并定位当前游标节点
@@ -155,6 +158,7 @@ export const CurriculumTreeMap = ({mobile}: {mobile?: boolean}) => {
                 setSearchInfo(t("mindmap.targetNoExpand"));
                 return;
             }
+            reportLaunchTaskProgress("curriculum-map-search");
             expandHits(hits);
             setSearchInfo(`${tf("mindmap.matchCount", {n: hits.length})}${zh ? "，" : ", "}${tf("mindmap.position", {i: 1, n: hits.length})}`);
         },
@@ -727,6 +731,7 @@ export const CurriculumTreeMap = ({mobile}: {mobile?: boolean}) => {
                         >⌨</button>
                     )}
                     <button
+                        data-quest="map-search"
                         onClick={() => setSearchOpen((o) => !o)}
                         title={t("mindmap.searchPopup")}
                         className={`h-7 w-7 rounded border text-[13px] ${borderCls} ${hoverBg} ${isDark ? "bg-[#1a1a22]" : "bg-white"}`}
@@ -833,18 +838,29 @@ export const CurriculumTreeMap = ({mobile}: {mobile?: boolean}) => {
             {/* 选中课程详情 */}
             {selCourse && (
                 <div className={`shrink-0 border-t ${borderCls} px-3 py-2 text-[11px] ${textNormal}`}>
-                    <div className="font-medium">{zh ? selCourse.name : (selNode?.labelEn ?? selCourse.name)}</div>
-                    <div className={`mt-0.5 ${textMuted}`}>
-                        {selCourse.credits != null ? `${selCourse.credits} ${t("mindmap.creditUnit")}` : t("mindmap.creditMissing")}
-                        {selCourse.module_type ? ` · ${selCourse.module_type}` : ""}
-                        {(() => {
-                            const ak = courseAttrKeyById.get(selCourse.course_id);
-                            return ak ? ` · ${zh ? (ATTR_LABELS[ak] ?? ak) : (ATTR_LABELS_EN[ak] ?? ak)}` : "";
-                        })()}
-                        {courseGroupCount.get(selCourse.course_id) ? ` · ${tf("mindmap.appearsInGroups", {n: courseGroupCount.get(selCourse.course_id) ?? 0})}` : ""}
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="truncate font-medium">{zh ? selCourse.name : (selNode?.labelEn ?? selCourse.name)}</div>
+                            <div className={`mt-0.5 ${textMuted}`}>
+                                {selCourse.credits != null ? `${selCourse.credits} ${t("mindmap.creditUnit")}` : t("mindmap.creditMissing")}
+                                {selCourse.module_type ? ` · ${selCourse.module_type}` : ""}
+                                {(() => {
+                                    const ak = courseAttrKeyById.get(selCourse.course_id);
+                                    return ak ? ` · ${zh ? (ATTR_LABELS[ak] ?? ak) : (ATTR_LABELS_EN[ak] ?? ak)}` : "";
+                                })()}
+                                {courseGroupCount.get(selCourse.course_id) ? ` · ${tf("mindmap.appearsInGroups", {n: courseGroupCount.get(selCourse.course_id) ?? 0})}` : ""}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDetailCourseId(selCourse.course_id)}
+                            className={`shrink-0 rounded-md border px-2.5 py-1 text-[10px] font-medium ${isDark ? "border-white/15 text-white/75 hover:bg-white/10" : "border-gray-200 text-gray-600 hover:bg-gray-100"}`}
+                        >{zh ? "课程详情" : "Course details"}</button>
                     </div>
                 </div>
             )}
+
+            {detailCourseId && <CourseDetailModal courseId={detailCourseId} onClose={() => setDetailCourseId(null)} />}
 
             {/* 收起全部：固定节点确认弹窗 */}
             {showCollapseConfirm && (

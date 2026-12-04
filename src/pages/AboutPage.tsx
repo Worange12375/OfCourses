@@ -14,6 +14,7 @@ interface AboutPageProps {
 const URL_RE = /https?:\/\/[^\s\)\]\,，。；;]+/g;
 
 function linkLabel(url: string, isZh: boolean): string {
+    if (url.includes("myblog.worangelab.cn")) return "myblog.worangelab.cn ↗";
     if (url.includes("mp.weixin.qq.com") || url.includes("weixin.qq.com")) {
         return isZh ? "[公众号文章]" : "[WeChat article]";
     }
@@ -117,17 +118,6 @@ export const AboutPage = ({mobile}: AboutPageProps) => {
                 </h2>
                 <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed">
                     <LinkedText text={overviewText} isDark={isDark} isZh={isZh} />
-                </p>
-                <p className={`mb-0 mt-3 text-sm ${isDark ? "text-white/70" : "text-gray-600"}`}>
-                    {isZh ? "开发者个人网站：" : "Developer’s website: "}
-                    <a
-                        href="https://myblog.worangelab.cn/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`underline underline-offset-2 ${isDark ? "text-blue-300 hover:text-blue-200" : "text-blue-600 hover:text-blue-500"}`}
-                    >
-                        myblog.worangelab.cn ↗
-                    </a>
                 </p>
             </div>
 

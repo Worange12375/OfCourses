@@ -1,13 +1,13 @@
 import type {TourStep} from "./types";
 
-/** 首次引导的 5 步。顺序即播放顺序。 */
+/** 全站交互引导。顺序即播放顺序。 */
 export const TOUR_STEPS: TourStep[] = [
     {
         id: "welcome",
         title: {zh: "欢迎使用 OfCourses", en: "Welcome to OfCourses"},
         body: {
-            zh: "这是为笃实书院的大家精心打造的选课规划工具：帮你记录历史选课、规划下学期、查询学位进度……下面用4个步骤带你快速上手。",
-            en: "This is a course-planning tool crafted for everyone at Dushi College: it helps you record your course history, plan next semester, and check your degree progress... The following 4 steps will get you started quickly.",
+            zh: "这是为笃实书院的大家精心打造的选课规划工具：帮你记录历史选课、规划下学期、查询学位进度……下面的引导会带你认识主要入口和基本操作。",
+            en: "This is a course-planning tool crafted for everyone at Dushi College: it helps you record your course history, plan next semester, and check your degree progress. This walkthrough introduces the main sections and basic actions.",
         },
     },
     {
@@ -53,6 +53,15 @@ export const TOUR_STEPS: TourStep[] = [
         body: {
             zh: "「综合工具」包含学位评定、AI 推荐助手和课程评价。学位评定关联课程记录后显示进度；AI 助手的额度和模型说明以页面实时提示为准；课程评价可搜索条目并查看同学分享。培养方案页提供方案、教学计划、资料和导图。导航栏中的「?」可重新打开教程入口，选择交互引导或 Wiki。",
             en: "Tools contains Degree Evaluation, the AI Assistant, and Course Reviews. Link course data to see degree progress; check the AI page for current model and quota details; search reviews by course. Curriculum offers plans, schedules, reference materials, and a map. The “?” in the navigation opens the tutorial hub for the walkthrough or Wiki.",
+        },
+    },
+    {
+        id: "launch-tasks",
+        selector: "[data-tour='launch-tasks-launcher']",
+        title: {zh: "启航任务", en: "Launch Tasks"},
+        body: {
+            zh: "启航任务会按步骤带你熟悉课程规划、培养方案和学位评定。任务仅对登录用户开放，手机模式与 PC 模式分别记录进度。你可以拖动这个悬浮入口；如果暂时不需要，也可以点击入口旁的“×”将它隐藏，之后仍可从导航栏“？”里的教程入口重新打开。",
+            en: "Launch Tasks guides you through course planning, curriculum maps, and degree evaluation. It is available to signed-in users, with separate progress for Mobile and PC modes. Drag this launcher to move it. To hide it, select the “×”; you can reopen Launch Tasks from the tutorial hub under “?” in the navigation.",
         },
     },
 ];

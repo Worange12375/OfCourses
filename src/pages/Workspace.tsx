@@ -23,6 +23,8 @@ import {SchemeManageModal} from "../account/SchemeManageModal";
 import {useAccount} from "../account/AccountContext";
 import {useOnboarding} from "../onboarding/OnboardingContext";
 import {TOUR_STEPS} from "../onboarding/tourSteps";
+import {LAUNCH_TASK_CHECK_EVENT, LAUNCH_TASK_UI_EVENT, MILITARY_TRAINING_SEMESTER, reportLaunchTaskFeedback, reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
+import CourseDetailModal from "../components/CourseDetailModal";
 
 // 自定义课程属性的双语标签（"通识-艺术" 等），用于通识学分统计展示
 const GE_PROP_LABELS: Record<string, {zh: string; en: string}> = {
@@ -47,6 +49,12 @@ interface FilterState {
   semester: string;
   module: string;
   abGroup: string;
+}
+
+interface RecommendationPartition {
+  upperIds: string[];
+  anchorId: string;
+  lowerIds: string[];
 }
 
 /** Foundation category labels — zh */
@@ -149,6 +157,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
   const [showFilterHint, setShowFilterHint] = useState(false);
   const filterHintShownRef = useRef(false);
   const [selectedCourses, setSelectedCourses] = useState<Set<string>>(new Set());
+  const [recommendationPartition, setRecommendationPartition] = useState<RecommendationPartition | null>(null);
   /** 编辑来源学期：从选课历史点「编辑」进入时记录该学期；编辑中该学期课程在目录置顶、对勾按预选态显示。
    *  退出编辑态的时机：保存成功 / 点击取消修改 / 切换预选学期（删除、新增课程不退出）。 */
   const [editingFromHistory, setEditingFromHistory] = useState<string | null>(null);
@@ -198,6 +207,11 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
     }
     prevSelectedCountRef.current = selectedCourses.size;
   }, [selectedCourses.size]);
+  useEffect(() => {
+    if (stagingSemester === MILITARY_TRAINING_SEMESTER && selectedCourses.size > 0) {
+      reportLaunchTaskProgress("military-course");
+    }
+  }, [stagingSemester, selectedCourses]);
   // 编辑态维护：仅当切换预选学期时退出编辑态（删除/新增课程不退出，由保存/取消按钮显式结束）。
   useEffect(() => {
     if (!editingFromHistory) return;
@@ -207,6 +221,29 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
     }
   }, [stagingSemester, editingFromHistory]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useEffect(() => {
+    const onTaskUi = (event: Event) => {
+      const target = (event as CustomEvent<{target?: string}>).detail?.target;
+      if (target === "workspace-preselection") setDrawerOpen(true);
+    };
+    const onTaskCheck = (event: Event) => {
+      const check = (event as CustomEvent<{check?: string}>).detail?.check;
+      if (check !== "military-semester") return;
+      if (stagingSemester === MILITARY_TRAINING_SEMESTER) {
+        reportLaunchTaskProgress("military-semester");
+        reportLaunchTaskFeedback(locale === "zh" ? "已确认预选课程栏选择的是大一·军训学期。" : "Confirmed: Preselection is set to the military-training semester.", true);
+      } else {
+        const current = stagingSemester ? (locale === "zh" ? abbreviateSemester(stagingSemester) : tSemester(stagingSemester)) : (locale === "zh" ? "尚未选择" : "No semester selected");
+        reportLaunchTaskFeedback(locale === "zh" ? `当前选择的是「${current}」，请先切换到「大一·军训」，再重新检查。` : `The current selection is “${current}”. Choose the military-training semester, then check again.`);
+      }
+    };
+    window.addEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+    window.addEventListener(LAUNCH_TASK_CHECK_EVENT, onTaskCheck);
+    return () => {
+      window.removeEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+      window.removeEventListener(LAUNCH_TASK_CHECK_EVENT, onTaskCheck);
+    };
+  }, [stagingSemester, locale]);
   // 预选抽屉滑动手势状态（从上向下滑关闭）
   const stagingDragRef = useRef<{startY: number; startT: number; currentY: number} | null>(null);
   const [stagingDragging, setStagingDragging] = useState(false);
@@ -381,6 +418,11 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
   const persistHistory = (next: Record<string, string[]>) => {
     setSavedHistory(next);
     localStorage.setItem("oc_history", JSON.stringify(next));
+    if (Array.isArray(next[MILITARY_TRAINING_SEMESTER]) && next[MILITARY_TRAINING_SEMESTER].length > 0) {
+      reportLaunchTaskProgress("military-semester");
+      reportLaunchTaskProgress("military-course");
+      reportLaunchTaskProgress("military-saved");
+    }
   };
 
   const persistCustom = (next: Record<string, Array<{id: string; name: string; credits: number; property?: string}>>) => {
@@ -403,8 +445,8 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
       return;
     }
     setCustomDuplicateMsg(null);
-    // 思政限选课固定 1 学分（培养方案口径），忽略输入框数值
-    const creds = customProperty === "思政限选" ? 1 : (parseFloat(customCredits) || 0);
+    // 思政限选要求是 1 学分，但自定义课程应记录课程本身的实际学分。
+    const creds = parseFloat(customCredits) || 0;
     const id = "custom_" + Date.now();
     const next = {...customCourses};
     if (!next[stagingSemester]) next[stagingSemester] = [];
@@ -809,12 +851,24 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
         }
       }
     }
-    setSelectedCourses((prev) => {
-      const next = new Set(prev);
-      if (next.has(courseId)) next.delete(courseId);
-      else next.add(courseId);
-      return next;
-    });
+    const nextSelected = new Set(selectedCourses);
+    if (nextSelected.has(courseId)) nextSelected.delete(courseId);
+    else nextSelected.add(courseId);
+
+    // Keep recommendation changes within the two regions split by the last selected row.
+    if (recommendEnabled && !hasActiveFilters && !editingFromHistory) {
+      const currentIds = filteredCourses.map((course) => course.course_id);
+      let anchorIndex = -1;
+      currentIds.forEach((id, index) => {
+        if (nextSelected.has(id)) anchorIndex = index;
+      });
+      setRecommendationPartition(anchorIndex >= 0 ? {
+        upperIds: currentIds.slice(0, anchorIndex),
+        anchorId: currentIds[anchorIndex],
+        lowerIds: currentIds.slice(anchorIndex + 1),
+      } : null);
+    }
+    setSelectedCourses(nextSelected);
   };
 
   const semesterMap = useMemo(() => {
@@ -1337,7 +1391,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
 
     // Apply recommendation sort if no search/filter is active
     if (recommendEnabled && !hasActiveFilters) {
-      result = [...result].sort((a, b) => {
+      const sortByScore = (items: typeof result) => [...items].sort((a, b) => {
         const sa = courseScores.get(a.course_id) ?? 0;
         const sb = courseScores.get(b.course_id) ?? 0;
         return sb - sa;
@@ -1349,13 +1403,45 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
         const rank = new Map(editingIds.map((id, i) => [id, i]));
         result = [
           ...result.filter((c) => rank.has(c.course_id)).sort((a, b) => (rank.get(a.course_id) ?? 0) - (rank.get(b.course_id) ?? 0)),
-          ...result.filter((c) => !rank.has(c.course_id)),
+          ...sortByScore(result.filter((c) => !rank.has(c.course_id))),
         ];
+      } else if (recommendationPartition) {
+        const byId = new Map(result.map((course) => [course.course_id, course]));
+        const used = new Set<string>();
+        const upper = recommendationPartition.upperIds.flatMap((id) => {
+          const course = byId.get(id);
+          if (!course) return [];
+          used.add(id);
+          return [course];
+        });
+        const anchor = byId.get(recommendationPartition.anchorId);
+        if (anchor) used.add(recommendationPartition.anchorId);
+        const lower = recommendationPartition.lowerIds.flatMap((id) => {
+          const course = byId.get(id);
+          if (!course) return [];
+          used.add(id);
+          return [course];
+        });
+        const unassigned = result.filter((course) => !used.has(course.course_id));
+        result = [
+          ...sortByScore(upper),
+          ...(anchor ? [anchor] : []),
+          ...sortByScore(lower),
+          ...sortByScore(unassigned),
+        ];
+      } else {
+        result = sortByScore(result);
       }
     }
 
     return result;
-  }, [courses, filters, courseGroupInfo, semesterMap, searchText, tName, recommendEnabled, courseScores, hasActiveFilters, editingFromHistory, selectedCourses, savedHistory]);
+  }, [courses, filters, courseGroupInfo, semesterMap, searchText, tName, recommendEnabled, courseScores, hasActiveFilters, editingFromHistory, selectedCourses, savedHistory, recommendationPartition]);
+
+  useEffect(() => {
+    if (!recommendEnabled || hasActiveFilters || editingFromHistory || selectedCourses.size === 0) {
+      setRecommendationPartition(null);
+    }
+  }, [recommendEnabled, hasActiveFilters, editingFromHistory, selectedCourses.size, stagingSemester, schemeYear]);
 
   // --- Scroll history to rightmost ---
   // 正在编辑的学期原有的课程集合（含已被软删除的）
@@ -2063,7 +2149,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
             <Content className="flex flex-1 flex-col p-0" style={{minHeight: 0}}>
               {/* Semester selector (always visible at top) */}
               {allStagingOptions.length > 0 && (
-                <div className={`flex items-center gap-1.5 px-3 pt-2 pb-1 text-xs shrink-0 ${textBody}`}>
+                <div data-quest="semester" className={`flex items-center gap-1.5 px-3 pt-2 pb-1 text-xs shrink-0 ${textBody}`}>
                   <span className="whitespace-nowrap">{t("workspace.stagingSemester")}</span>
                   <NativeSelect
                     value={stagingSemester}
@@ -2184,6 +2270,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
                       }`}
                     >{editingFromHistory ? (locale === "zh" ? "取消修改" : "Discard") : (locale === "zh" ? "清空" : "Clear")}</button>
                   <Button
+                    data-quest="save-record"
                     className="flex-1"
                     style={{flex: "1 1 0%"}}
                     onClick={() => {
@@ -2266,9 +2353,8 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
                           : {background: "#f9fafb", borderColor: "#e5e7eb", color: "#374151"}
                       }
                       placeholder={t("workspace.customCourseCredits")}
-                      value={customProperty === "思政限选" ? "1" : customCredits}
+                      value={customCredits}
                       onChange={(e) => setCustomCredits(e.target.value)}
-                      disabled={customProperty === "思政限选"}
                       type="number"
                       min="0"
                       step="0.5"
@@ -2295,14 +2381,12 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
                           {key: "通识-人文", label: geLabelFor("通识-人文", locale)},
                           {key: "通识-科学", label: geLabelFor("通识-科学", locale)},
                           {key: "SRT", label: "SRT"},
-                          {key: "思政限选", label: locale === "zh" ? "思政限选（1学分）" : "Pol. Elective (1 cr)"},
+                          {key: "思政限选", label: locale === "zh" ? "思政限选" : "Pol. Elective"},
                           {key: "重修", label: locale === "zh" ? "重修" : "Retake"},
                           {key: "其他", label: locale === "zh" ? "其他" : "Other"},
                         ]}
                         onChange={(key) => {
                           setCustomProperty(key);
-                          // 思政限选固定 1 学分：选中时锁定学分输入框
-                          if (key === "思政限选") setCustomCredits("1");
                         }}
                         dark={isDark}
                         borderCls={isDark ? "border-white/10" : "border-gray-200"}
@@ -2708,6 +2792,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
 
           {/* ========== RIGHT: Catalog ========== */}
         <section
+          data-quest="catalog"
           className={`h-full flex flex-col overflow-hidden ${
             mobile ? (mobileTab === "catalog" ? "w-full" : "hidden") : ""
           }`}
@@ -3345,102 +3430,7 @@ export const Workspace = ({onNavigate: _onNavigate, mobile = false}: WorkspacePr
               </div>
             </div>
 
-              {/* ===== Detail Popup ===== */}
-              {detailCourse && (() => {
-                const dc = detailCourse;
-                const prereqIds = prereqMap.get(dc.course_id) ?? [];
-                const prereqNames = prereqIds.map((pid) => {
-                  const c = courseMap.get(pid);
-                  return c ? tName(pid, c.name) : pid;
-                });
-                const enName = enNameMap.get(dc.course_id);
-                return (
-                  <div
-                    className="fixed inset-0 z-50 flex items-start justify-center pt-16"
-                    style={{background: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.15)"}}
-                    onClick={() => setDetailCourse(null)}
-                  >
-                    <div
-                      className={`w-80 rounded-xl shadow-2xl border overflow-hidden ${isDark ? "bg-[#1e1e2a]" : "bg-white"} ${borderCls}`}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className={`flex items-center justify-between px-4 py-3 border-b ${borderCls}`}>
-                        <span className={`text-sm font-semibold ${textDark}`}>{tName(dc.course_id, dc.name)}</span>
-                        <button
-                          onClick={() => setDetailCourse(null)}
-                          className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-none text-sm transition-colors ${
-                            isDark ? "hover:bg-white/10 text-white/60" : "hover:bg-gray-100 text-gray-400"
-                          }`}
-                        >✕</button>
-                      </div>
-                      <div className="flex flex-col gap-2 px-4 py-3 text-xs">
-                        <div className="flex justify-between">
-                          <span className={`font-mono ${textMuted}`}>{dc.course_id.startsWith("NEW") ? (locale === "zh" ? "新开课" : "New") : dc.course_id}</span>
-                        </div>
-                        {locale === "zh" && enName && (
-                          <div className="flex justify-between">
-                            <span className={textBody}>{enName}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between">
-                          <span className={textMuted}>{t("workspace.colCredits")}</span>
-                          <span className={textDark}>{dc.credits}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className={textMuted}>{t("workspace.colCategory")}</span>
-                          <span className={`text-right ${textDark}`} style={{maxWidth: "70%"}}>
-                            {(getCourseCategories(dc.course_id).length > 0
-                              ? getCourseCategories(dc.course_id).join(", ")
-                              : "—")}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className={textMuted}>{locale === "zh" ? "修读属性" : "Attribute"}</span>
-                          <span className={`text-right ${textDark}`} style={{maxWidth: "70%"}}>
-                            {(() => {
-                              const key = dc.course_attr ?? "";
-                              if (!key) return "—";
-                              const label = locale === "zh" ? (ATTR_LABELS[key] ?? key) : (ATTR_LABELS_EN[key] ?? key);
-                              if (key === "prof_required") return locale === "zh" ? `${label}（${dc.prof_note ?? ""}）` : `${label} (${dc.prof_note ?? ""})`;
-                              return label;
-                            })()}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className={textMuted}>{t("workspace.filterSemester")}</span>
-                          <span className={`text-right ${textDark}`}>
-                            {(courseSemesterMap.get(dc.course_id) ?? []).length > 0
-                              ? (courseSemesterMap.get(dc.course_id) ?? []).map((s) => locale === "zh" ? abbreviateSemester(s) : tSemester(s)).join(", ")
-                              : "—"}
-                          </span>
-                        </div>
-                        {/* Multi-select relationship */}
-                        {(courseChoiceSets.get(dc.course_id) ?? []).length > 0 && (
-                          <div className="flex flex-col gap-0.5">
-                            <span className={textMuted}>
-                              {locale === "zh" ? "多选一关系" : "Mutual Exclusion"}
-                            </span>
-                            {(courseChoiceSets.get(dc.course_id) ?? []).map((cs) => (
-                              <div key={cs.setId} className={`text-xs pl-2 ${isDark ? "text-yellow-300" : "text-yellow-700"}`}>
-                                <span className="font-medium">{cs.setName}（{cs.maxSelect}选1）：</span>
-                                <span>{cs.siblings.map((s) => tName(s.courseId, s.name)).join("、")}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                        <div className="flex justify-between">
-                          <span className={textMuted}>
-                            {locale === "zh" ? "先修课程" : "Prerequisites"}
-                          </span>
-                          <span className={`text-right ${textDark}`} style={{maxWidth: "70%"}}>
-                            {prereqNames.length > 0 ? prereqNames.join("; ") : "—"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
+              {detailCourse && <CourseDetailModal courseId={detailCourse.course_id} onClose={() => setDetailCourse(null)} />}
           </Island>
         </section>
       </main>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112" fill="none">
+  <defs>
+    <linearGradient id="sea" x1="17" y1="15" x2="77" y2="90" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BFEAFF"/>
+      <stop offset=".52" stop-color="#62B9E8"/>
+      <stop offset="1" stop-color="#3975B8"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="30" y1="68" x2="69" y2="111" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7C5FF"/>
+      <stop offset="1" stop-color="#9270D9"/>
+    </linearGradient>
+  </defs>
+  <path d="m30 66-8 39 18-9 8 15 9-35" fill="url(#ribbon)" stroke="#E9DEFF" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m66 66 8 39-18-9-8 15-9-35" fill="#A68AE8" stroke="#E9DEFF" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="48" cy="42" r="34" fill="#13283D" stroke="url(#sea)" stroke-width="5"/>
+  <circle cx="48" cy="42" r="27" stroke="#C8EEFF" stroke-opacity=".8" stroke-width="1.5"/>
+  <path d="m48 18 5.3 14.7L68 38l-14.7 5.3L48 58l-5.3-14.7L28 38l14.7-5.3L48 18Z" fill="url(#sea)" stroke="#E6F8FF" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="48" cy="38" r="4" fill="#FFF0B4"/>
+  <path d="M48 22v-5m0 42v-5M32 38h-5m42 0h-5" stroke="#FFF0B4" stroke-width="2" stroke-linecap="round"/>
+</svg>

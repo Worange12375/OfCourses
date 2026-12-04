@@ -15,6 +15,7 @@ import {ToolsPage} from "./pages/ToolsPage";
 import {AboutPage} from "./pages/AboutPage";
 import {GuidePage} from "./pages/GuidePage";
 import {OnboardingProvider, useOnboarding, TourOverlay, HelpPanel} from "./onboarding";
+import {LaunchTasksPanel} from "./onboarding/LaunchTasksPanel";
 import {reportVisit} from "./utils/visitorId";
 import {AccountProvider, useAccount} from "./account/AccountContext";
 import {AuthModal} from "./account/AuthModal";
@@ -107,6 +108,7 @@ const AppShell = () => {
             {/* Onboarding UI (tour overlay + help panel) */}
             <TourOverlay />
             <HelpPanel currentPage={page} />
+            <LaunchTasksPanel currentPage={page} />
 
             {/* 账号系统：登录/注册弹窗（全局唯一，由 Navbar/工作台云同步面板触发） */}
             <AuthModal />

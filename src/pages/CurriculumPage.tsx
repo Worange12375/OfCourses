@@ -19,6 +19,7 @@ import listIcon from "@/assets/map-icons/list.svg?raw";
 import treeIcon from "@/assets/map-icons/tree.svg?raw";
 import graphIcon from "@/assets/map-icons/graph.svg?raw";
 import {MapIcon} from "../components/MapIcon";
+import {LAUNCH_TASK_UI_EVENT, reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
 
 // Import interpretation images via glob
 const introImages: {num: number; src: string}[] = Object.entries(
@@ -287,6 +288,16 @@ export const CurriculumPage = ({mobile}: CurriculumPageProps) => {
   const isDragging = useRef(false);
   const [showFeishuLinks, setShowFeishuLinks] = useState(false);
 
+  useEffect(() => {
+    const onTaskUi = (event: Event) => {
+      const target = (event as CustomEvent<{target?: string}>).detail?.target;
+      if (target === "curriculum-map") { setMobileTab("map"); setMapView("list"); }
+      if (target === "curriculum-doc") setMobileTab("doc");
+    };
+    window.addEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+    return () => window.removeEventListener(LAUNCH_TASK_UI_EVENT, onTaskUi);
+  }, []);
+
   const curriculumTourSteps = useMemo<TourStep[]>(() => [
     {
       id: "curriculum-map-views",
@@ -360,6 +371,9 @@ export const CurriculumPage = ({mobile}: CurriculumPageProps) => {
     return m;
   }, [searchTerm]);
   const currentCount = matchCounts[activeTab] || 0;
+  useEffect(() => {
+    if (searchTerm.trim() && currentCount > 0) reportLaunchTaskProgress("curriculum-doc-search");
+  }, [searchTerm, currentCount]);
   const otherMatches = textTabs.filter((t) => t.id !== activeTab && (matchCounts[t.id] || 0) > 0);
 
   const scrollToIndex = (idx: number) => {
@@ -453,7 +467,7 @@ export const CurriculumPage = ({mobile}: CurriculumPageProps) => {
               return (
                 <button
                   key={v.id}
-                  onClick={() => setMapView(v.id)}
+                  onClick={() => { setMapView(v.id); reportLaunchTaskProgress("curriculum-switch-views"); }}
                   title={locale === "zh" ? v.labelZh : v.labelEn}
                   className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                     active
@@ -482,48 +496,54 @@ export const CurriculumPage = ({mobile}: CurriculumPageProps) => {
       style={mobile ? undefined : {width: `${100 - leftWidth}%`}}
     >
       {/* Search bar (persistent, top of document area) */}
-      <div className={`flex items-center gap-2 px-3 py-2 border-b shrink-0 ${borderCls} ${bgPanel}`}>
-        <input
-          data-tour="curriculum-document-search"
-          value={searchTerm}
-          onChange={(e) => {
-            setSearchTerm(e.target.value);
-            setCurrentMatchIdx(0);
-          }}
-          placeholder={locale === "zh" ? "在文档中搜索…" : "Search documents…"}
-          className={`flex-1 rounded-md border px-2 py-1 text-xs outline-none ${
-            borderCls
-          } ${isDark ? "bg-white/5 text-white/90 placeholder-white/30" : "bg-white text-gray-800 placeholder-gray-400"}`}
-        />
+      <div className={`shrink-0 border-b px-3 py-2 ${borderCls} ${bgPanel}`}>
+        <div className="relative w-full">
+          <input
+            data-tour="curriculum-document-search"
+            data-quest="doc-search"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentMatchIdx(0);
+            }}
+            placeholder={locale === "zh" ? "在文档中搜索…" : "Search documents…"}
+            className={`w-full rounded-md border py-2 pl-3 pr-10 text-sm outline-none ${borderCls} ${isDark ? "bg-white/5 text-white/90 placeholder-white/30" : "bg-white text-gray-800 placeholder-gray-400"}`}
+          />
+          <svg className={`pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 ${textMuted}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.3" />
+            <path d="m15.5 15.5 4.2 4.2" />
+          </svg>
+        </div>
+
         {searchTerm.trim() && (
-          <>
-            <span className={`text-[10px] whitespace-nowrap ${textMuted}`}>
+          <div className="mt-2 flex flex-wrap items-center justify-start gap-2">
+            <span className={`text-xs tabular-nums ${textMuted}`}>
               {currentCount === 0 ? "0/0" : `${Math.min(currentMatchIdx + 1, currentCount)}/${currentCount}`}
             </span>
-            <button onClick={jumpNearest} disabled={currentCount === 0} className={searchBtnCls}>
-              {locale === "zh" ? "最近" : "Nearest"}
-            </button>
-            <button onClick={prevMatch} disabled={currentCount === 0} className={searchBtnCls}>
-              {locale === "zh" ? "上一个" : "Prev"}
-            </button>
-            <button onClick={nextMatch} disabled={currentCount === 0} className={searchBtnCls}>
-              {locale === "zh" ? "下一个" : "Next"}
-            </button>
-          </>
+            <div className="flex items-center gap-2">
+              <button onClick={jumpNearest} disabled={currentCount === 0} className={searchBtnCls}>
+                {locale === "zh" ? "最近" : "Nearest"}
+              </button>
+              <button onClick={prevMatch} disabled={currentCount === 0} className={searchBtnCls}>
+                {locale === "zh" ? "上一个" : "Prev"}
+              </button>
+              <button onClick={nextMatch} disabled={currentCount === 0} className={searchBtnCls}>
+                {locale === "zh" ? "下一个" : "Next"}
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
       {/* Hint: other docs also have matches */}
       {searchTerm.trim() && otherMatches.length > 0 && (
-        <div className={`flex flex-wrap items-center gap-2 px-3 py-1 text-[10px] border-b ${borderCls} ${bgPanel} ${textMuted}`}>
+        <div className={`flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 text-xs ${borderCls} ${bgPanel} ${textMuted}`}>
           <span>{locale === "zh" ? "其他文档也有匹配：" : "Also in:"}</span>
           {otherMatches.map((t) => (
             <button
               key={t.id}
               onClick={() => switchTab(t.id)}
-              className={`rounded px-2 py-0.5 border ${borderCls} ${
-                isDark ? "bg-white/5 hover:bg-white/10 text-white/80" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-              }`}
+              className={`rounded-md border px-2 py-1 ${borderCls} ${isDark ? "bg-white/5 text-white/80 hover:bg-white/10" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}
             >
               {locale === "zh" ? t.label : t.labelEn} ({matchCounts[t.id]})
             </button>

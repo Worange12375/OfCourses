@@ -1,5 +1,6 @@
 Developer & Contact:
 Wu Tiancheng (Dushi 41)     Campus Email: wutc24@mails.tsinghua.edu.cn
+Developer’s website: https://myblog.worangelab.cn/
 
 About the Website:
     This website is built to help students of Dushi Academy (笃实书院) plan their course selections with greater ease. The idea for the project grew out of the "Dushi Think Tank" (笃实智囊团) initiative launched in autumn 2025.

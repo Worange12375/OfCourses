@@ -7,6 +7,8 @@ import {PERF_MAX, MIN_MAX, USER_MAX_DEFAULT, MAIN_SCHEME_COURSES, buildSearchInd
 import type {SearchScope, SearchHit, SearchTarget} from "./mindmapShared";
 import {SCOPE_OPTIONS} from "./mindmapShared";
 import {SearchScopeSelect} from "./SearchScopeSelect";
+import CourseDetailModal from "./CourseDetailModal";
+import {reportLaunchTaskProgress} from "../onboarding/launchTaskEvents";
 
 /** 简易占位符替换：t(key) 中 {xxx} → params[xxx] */
 export const tf = (t: (k: string) => string, key: string, params: Record<string, string | number>): string =>
@@ -371,6 +373,7 @@ export const CurriculumMindMap = ({mobile}: {mobile?: boolean}) => {
     const [otherScopeInfo, setOtherScopeInfo] = useState<{scope: "main" | "basis"; count: number} | null>(null);
     const [confirmExpand, setConfirmExpand] = useState<{needed: number; base: Set<string>} | null>(null);
     const [showCollapseConfirm, setShowCollapseConfirm] = useState(false);
+    const [detailCourseId, setDetailCourseId] = useState<string | null>(null);
     // 移动端搜索态布局：searchEditing=true 编辑态（下拉+输入+候选列表）；选定目标后转结果态（单行摘要），
     // 重新输入或点 ✎ 回编辑态。toolbarTempOpen=搜索态下工具栏摘要条临时展开。
     const [searchEditing, setSearchEditing] = useState(true);
@@ -443,6 +446,7 @@ export const CurriculumMindMap = ({mobile}: {mobile?: boolean}) => {
                 setSearchInfo(t("mindmap.targetNoExpand"));
                 return;
             }
+            reportLaunchTaskProgress("curriculum-map-search");
             expandHits(hits);
             setSearchInfo(`${tf("mindmap.matchCount", {n: hits.length})}${zh ? "，" : ", "}${tf("mindmap.position", {i: 1, n: hits.length})}`);
         },
@@ -671,6 +675,7 @@ export const CurriculumMindMap = ({mobile}: {mobile?: boolean}) => {
                 <div className={`gap-1.5 ${mobile ? "flex flex-col" : "flex"}`}>
                     <SearchScopeSelect value={searchScope} onChange={onScopeChange} isDark={isDark} />
                     <input
+                        data-quest="map-search"
                         value={searchQuery}
                         onChange={(e) => { setSearchQuery(e.target.value); runSearch(searchScope, e.target.value); }}
                         placeholder={t("mindmap.searchPlaceholder")}
@@ -792,18 +797,29 @@ export const CurriculumMindMap = ({mobile}: {mobile?: boolean}) => {
             {/* 选中课程详情 */}
             {selCourse && (
                 <div className={`shrink-0 border-t ${borderCls} px-3 py-2 text-[11px] ${textNormal}`}>
-                    <div className="font-medium">{zh ? selCourse.name : (selNode?.labelEn ?? selCourse.name)}</div>
-                    <div className={`mt-0.5 ${textMuted}`}>
-                        {selCourse.credits != null ? `${selCourse.credits} ${t("mindmap.creditUnit")}` : t("mindmap.creditMissing")}
-                        {selCourse.module_type ? ` · ${selCourse.module_type}` : ""}
-                        {(() => {
-                            const ak = courseAttrKeyById.get(selCourse.course_id);
-                            return ak ? ` · ${zh ? (ATTR_LABELS[ak] ?? ak) : (ATTR_LABELS_EN[ak] ?? ak)}` : "";
-                        })()}
-                        {courseGroupCount.get(selCourse.course_id) ? ` · ${tf("mindmap.appearsInGroups", {n: courseGroupCount.get(selCourse.course_id) ?? 0})}` : ""}
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <div className="truncate font-medium">{zh ? selCourse.name : (selNode?.labelEn ?? selCourse.name)}</div>
+                            <div className={`mt-0.5 ${textMuted}`}>
+                                {selCourse.credits != null ? `${selCourse.credits} ${t("mindmap.creditUnit")}` : t("mindmap.creditMissing")}
+                                {selCourse.module_type ? ` · ${selCourse.module_type}` : ""}
+                                {(() => {
+                                    const ak = courseAttrKeyById.get(selCourse.course_id);
+                                    return ak ? ` · ${zh ? (ATTR_LABELS[ak] ?? ak) : (ATTR_LABELS_EN[ak] ?? ak)}` : "";
+                                })()}
+                                {courseGroupCount.get(selCourse.course_id) ? ` · ${tf("mindmap.appearsInGroups", {n: courseGroupCount.get(selCourse.course_id) ?? 0})}` : ""}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setDetailCourseId(selCourse.course_id)}
+                            className={`shrink-0 rounded-md border px-2.5 py-1 text-[10px] font-medium ${isDark ? "border-white/15 text-white/75 hover:bg-white/10" : "border-gray-200 text-gray-600 hover:bg-gray-100"}`}
+                        >{zh ? "课程详情" : "Course details"}</button>
                     </div>
                 </div>
             )}
+
+            {detailCourseId && <CourseDetailModal courseId={detailCourseId} onClose={() => setDetailCourseId(null)} />}
 
             {/* 展开全部匹配：超上限确认弹窗 */}
             {confirmExpand && (

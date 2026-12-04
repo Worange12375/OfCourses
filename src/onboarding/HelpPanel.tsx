@@ -2,6 +2,7 @@ import {useOnboarding} from "./OnboardingContext";
 import {TutorialEntryModal} from "./TutorialEntryModal";
 import {useLocale} from "../i18n/LocaleContext";
 import type {NavPage} from "../components/Navbar";
+import {requestLaunchTaskUi} from "./launchTaskEvents";
 
 export const HelpPanel = ({currentPage}: {currentPage: NavPage}) => {
     const {helpOpen, closeHelp, startTour, navigateTo, pageHelp} = useOnboarding();
@@ -18,6 +19,10 @@ export const HelpPanel = ({currentPage}: {currentPage: NavPage}) => {
             onOpenWiki={() => {
                 closeHelp();
                 navigateTo("guide", contextualHelp?.wikiSection ?? "getting-started");
+            }}
+            onOpenTasks={() => {
+                closeHelp();
+                requestLaunchTaskUi("open");
             }}
             globalActions={contextualHelp ? {
                 onStart: () => startTour(),
