@@ -209,14 +209,14 @@ export const VoteWidget = ({topic}: {topic: string}) => {
 
 // —— AI 助手四维投票：各维度独立展示、独立即时提交、独立锁定（2026-09-29 用户定稿）——
 // 没用过强模型的用户可以不投该维度，四个维度互不影响。
-// 档位名用 tierLabel 动态取（管理页「模型配置」可改显示名称）。
+// 使用助手模式名称评价体验，不向普通用户展示后台模型名称。
 
 export type AiVoteDimension = "ai_std" | "ai_strong" | "ai_speed" | "ai_overall";
 
 const AI_DIMENSIONS: Array<{key: AiVoteDimension; label: (zh: boolean) => string}> = [
-  {key: "ai_std", label: (zh) => `你对${tierLabel("flash", zh)}的整体满意程度`},
-  {key: "ai_strong", label: (zh) => `你对${tierLabel("strong", zh)}的整体满意程度`},
-  {key: "ai_speed", label: (zh) => `你对${tierLabel("flash", zh)}反应时间的接受程度`},
+  {key: "ai_std", label: (zh) => (zh ? `你对${tierLabel("flash", zh)}的整体满意程度` : `Overall satisfaction with ${tierLabel("flash", zh)}`)},
+  {key: "ai_strong", label: (zh) => (zh ? `你对${tierLabel("strong", zh)}的整体满意程度` : `Overall satisfaction with ${tierLabel("strong", zh)}`)},
+  {key: "ai_speed", label: (zh) => (zh ? "你对助手响应速度的接受程度" : "Satisfaction with assistant response speed")},
   {key: "ai_overall", label: (zh) => (zh ? "你对 AI 助手功能的整体满意程度" : "Overall satisfaction with the assistant's features")},
 ];
 

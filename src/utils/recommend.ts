@@ -884,10 +884,14 @@ export function buildRecommendText(rec: RecResult | null, allowDirectionSwitch =
   if (rec.activeFoundations.length > 0) lines.push(`已激活基础方向：${rec.activeFoundations.join("、")}`);
   if (rec.topModules.length > 0) lines.push(`模块进度优先模块：${rec.topModules.map((m) => `模块${m}`).join("、")}`);
   if (rec.hasSecondForeign) lines.push("已修第二外国语：英语(3)(4)学分要求视为满足");
-  lines.push("候选课程（综合得分降序，格式：课程名(学分,课程号)｜推荐理由；每门均为目标学期实际开课的课程）：");
-  rec.items.slice(0, maxItems).forEach((it, i) => {
+  const listedItems = rec.items.slice(0, maxItems);
+  lines.push(`候选课程（综合得分降序，当前提供 ${listedItems.length}/${rec.items.length} 项；格式：课程名(学分,课程号)｜推荐理由；每门均为目标学期实际开课的课程）：`);
+  listedItems.forEach((it, i) => {
     lines.push(`${i + 1}. ${it.name}（${it.credits}学分,${it.id}）｜${it.reasons.length > 0 ? it.reasons.join("；") : "常规候选"}`);
   });
+  if (listedItems.length < rec.items.length) {
+    lines.push("注：以上仅为算法排序靠前的部分候选，不是完整候选清单；不得推断或补写未展示的条目。");
+  }
   lines.push("说明：候选已过滤为 目标学期实际开课 的课程，得分综合考虑 本学期开课、体育/英语必修、模块进度、基础方向、方向倾向、推荐学期加成；用户已修课程已排除；理由栏标注同限选组关系的课程，回答时必须主动向用户说明。推荐学期在之后学年的课程不会出现在候选中，用户问及时应说明其推荐学期、建议届时再修。");
   if (maxItems > REC_MAX_ITEMS) {
     // 强模型档：候选给得更宽（前 25），明确授权模型自行取舍，而非按名次照搬

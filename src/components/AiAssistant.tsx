@@ -10,10 +10,12 @@ import {
 } from "../utils/aiContext";
 import { buildRecContext, REC_MAX_ITEMS_STRONG, REC_SEMESTERS, defaultTargetSemester, inferDirection, detectStatedDirection, directionLabel, type RecDirection } from "../utils/recommend";
 import { buildDegreeEvalText } from "../utils/degreeEval";
-import { saveAiDisplay, tierLabel } from "../utils/aiTierLabels";
+import { getSchemeYear } from "../data/schemeStore";
+import { tierLabel } from "../utils/aiTierLabels";
 import { useAccount } from "../account/AccountContext";
 import { useSemester } from "../hooks/SemesterContext";
 import { useTName } from "../hooks/useCurriculumData";
+import AssistantMarkdown from "./AssistantMarkdown";
 
 // AI 推荐助手：对话式 UI。
 // - 会话保存在浏览器 localStorage，仅保留 30 分钟（页内显著提示）；服务器不保存任何对话内容；
@@ -23,10 +25,15 @@ import { useTName } from "../hooks/useCurriculumData";
 // - 流式输出 + 思考过程（reasoning_content）展示，灰色斜体、正文开始后自动折叠；
 // - 支持导出对话为 txt（文末自动附使用声明全文）。
 
+type ModelTier = "flash" | "strong";
+type AssistantMode = "standard" | "smart";
+
 interface ChatMsg {
   role: "user" | "assistant";
   content: string;
   reasoning?: string;
+  modelTier?: ModelTier;
+  assistantMode?: AssistantMode;
 }
 
 interface QuotaInfo {
@@ -35,8 +42,6 @@ interface QuotaInfo {
   ip_exhausted: boolean;
   token_exhausted: boolean;
   enabled: boolean;
-  models?: { flash: string; strong: string | null };
-  display?: { flash: string; strong: string };
   strong?: {
     enabled: boolean;
     used_valid: number;
@@ -51,15 +56,14 @@ interface QuotaInfo {
   disclaimer?: { ver: number; zh: string; en: string };
 }
 
-type ModelTier = "flash" | "strong";
-const TIER_KEY = "oc_ai_tier"; // 用户选择的模型档位（flash=标准档 / strong=高级档）
+const MODE_KEY = "oc_ai_assistant_mode";
+const LEGACY_TIER_KEY = "oc_ai_tier";
 
-// 弱模型档免责声明：回复完成后由前端追加在正文末尾（不进上下文、不耗 token，导出 txt 同步附带）。
-// 档位名随管理页「模型配置」的显示名称动态替换（strong 名随管理页变化，flash 名为当前档自称）。
+// 标准助手免责声明：回复完成后由前端追加在正文末尾（不进上下文、不耗 token，导出 txt 同步附带）。
 const flashDisclaimer = (zh: boolean): string =>
   zh
-    ? `（由于本模型能力有限，分析有概率存在错误，请仔细甄别；您可以通过这些方式得到更好的回答质量：（1）表达清晰您的需求并适当降低所问问题的开放性（2）降低单次对话的解答期望，分多次询问（3）更换使用“${tierLabel("strong", true)}”。祝您生活愉快！）`
-    : `(This ${tierLabel("flash", false)} model has limited capability and may occasionally make mistakes. Please double-check its output. For better answer quality: (1) state your needs clearly and make your question less open-ended, (2) lower your expectations for a single reply and ask in multiple rounds, (3) switch to the "${tierLabel("strong", false)}". Have a great day!)`;
+    ? `（标准助手适合查询网站使用方法、课程事实和明确问题。涉及多目标权衡或个性化选课规划时，建议切换到${tierLabel("strong", true)}。AI 回答可能有误，请结合本站资料和官方通知核对。）`
+    : `(The Standard Assistant is best for site guidance, course facts, and clearly scoped questions. For multi-constraint or personalized study planning, try the ${tierLabel("strong", false)}. AI responses can be inaccurate; verify important details against the site's data and official notices.)`;
 
 const DISCLAIMER_KEY = "oc_ai_disclaimer_v2"; // "1"=已同意 "0"=已拒绝
 const SIGNED_VER_KEY = "oc_ai_disclaimer_ver"; // 已签署的声明版本号（服务端 ver；-1=签署时版本未知）
@@ -93,7 +97,7 @@ const disclaimerSections = (zh: boolean): DisclaimerSection[] =>
         },
         {
           h: "四、使用额度",
-          body: `AI 调用消耗站长自费购买的 API 额度。${tierLabel("flash", true)}每位用户每日有提问次数上限；${tierLabel("strong", true)}按 token 用量计费，设有人均每日限额。额度用尽后次日自动恢复，请合理使用；若因脚本刷取等滥用行为造成额外消耗，由行为人自行承担相应责任。`,
+          body: `AI 调用消耗站长自费购买的 API 额度。${tierLabel("flash", true)}每位用户每日有提问次数上限。${tierLabel("strong", true)}会按问题类型调用标准问答或深度规划能力：常规问答计入${tierLabel("flash", true)}次数，深度规划按 token 用量计入独立的人均每日额度。额度用尽后次日自动恢复，请合理使用；若因脚本刷取等滥用行为造成额外消耗，由行为人自行承担相应责任。`,
         },
         {
           h: "五、数据与算法说明",
@@ -119,7 +123,7 @@ const disclaimerSections = (zh: boolean): DisclaimerSection[] =>
         },
         {
           h: "4. Usage Quota",
-          body: `AI calls consume API quota purchased at the site owner's own expense. The ${tierLabel("flash", false)} model has a daily question limit per user; the ${tierLabel("strong", false)} model is metered by token usage with a per-user daily allowance. Quotas reset automatically the next day. Please use responsibly; any extra costs caused by abusive behavior such as scripted flooding shall be borne by the actor.`,
+          body: `AI calls consume API quota purchased at the site owner's own expense. The ${tierLabel("flash", false)} has a daily question limit per user. The ${tierLabel("strong", false)} routes routine questions to standard Q&A and personalized planning to deeper analysis: routine questions count toward the ${tierLabel("flash", false)} limit, while planning is metered by tokens with a separate per-user daily allowance. Quotas reset automatically the next day. Please use responsibly; any extra costs caused by abusive behavior such as scripted flooding shall be borne by the actor.`,
         },
         {
           h: "5. Data & Algorithms",
@@ -208,9 +212,11 @@ const comfortText = (waited: number, zh: boolean): string => {
 export default function AiAssistant({
   locale,
   isDark,
+  mobile,
 }: {
   locale: string;
   isDark: boolean;
+  mobile: boolean;
 }) {
   const zh = locale === "zh";
   const { semester: currentSemester } = useSemester(); // 当前学期：区分已修/在修/预选
@@ -248,21 +254,25 @@ export default function AiAssistant({
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [waitInfo, setWaitInfo] = useState<number | null>(null); // 上游 429 等待中：已等待秒数
   const [toolHint, setToolHint] = useState<string>(""); // 工具调用中：给用户的进行时提示
-  // 模型档位：flash 低级档（默认，快且省）/ strong 高级档（强模型，独立限额）。本地记住选择。
-  const [tier, setTier] = useState<ModelTier>(() => {
+  // 用户选择的是助手模式；模型名称和模型档位只保留在后台。
+  const [mode, setMode] = useState<AssistantMode>(() => {
     try {
-      return localStorage.getItem(TIER_KEY) === "strong" ? "strong" : "flash";
+      const saved = localStorage.getItem(MODE_KEY);
+      if (saved === "standard" || saved === "smart") return saved;
+      return localStorage.getItem(LEGACY_TIER_KEY) === "strong" ? "smart" : "standard";
     } catch {
-      return "flash";
+      return "standard";
     }
   });
   useEffect(() => {
     try {
-      localStorage.setItem(TIER_KEY, tier);
+      localStorage.setItem(MODE_KEY, mode);
+      // 兼容旧版前端的本地选择值，便于回滚后保留用户偏好。
+      localStorage.setItem(LEGACY_TIER_KEY, mode === "smart" ? "strong" : "flash");
     } catch {
       /* ignore */
     }
-  }, [tier]);
+  }, [mode]);
   const [thinkOpen, setThinkOpen] = useState<Record<number, boolean>>({});
   // —— 个人选课数据（工作台自动关联 或 上传 JSON），随提问发给模型、服务器不落库 ——
   const [ctxData, setCtxData] = useState<AiUserData | null>(() => loadManualContext(currentSemester) ?? loadWorkspaceContext(currentSemester));
@@ -293,8 +303,8 @@ export default function AiAssistant({
         // 管理端自定义声明文本（zh/en 任一非空即生效；否则回退内置默认）
         const dis = d?.disclaimer;
         setDisclaimerOverride(dis && (dis.zh || dis.en) ? { zh: dis.zh || "", en: dis.en || "" } : null);
-        // 档位显示名称下发（管理页「模型配置」可改）：缓存供全站使用
-        saveAiDisplay(d?.display);
+        // 强能力未启用时清理旧浏览器保存的慧选模式，避免提交到不可用的路由。
+        if (d?.strong?.enabled === false) setMode("standard");
       })
       .catch(() => setQuota(null));
   }, []);
@@ -424,9 +434,9 @@ export default function AiAssistant({
     lines.push("");
     for (const m of messages) {
       lines.push(m.role === "user" ? (zh ? "【你】" : "[You]") : (zh ? "【AI】" : "[AI]"));
-      // 弱模型档导出同样附免责声明（与页面展示一致）
+      // 由标准助手处理的回复附加准确性提示。
       const body =
-        m.role === "assistant" && tier === "flash" && m.content
+        m.role === "assistant" && m.modelTier === "flash" && m.assistantMode === "standard" && m.content
           ? `${m.content}\n\n${flashDisclaimer(zh)}`
           : m.content;
       lines.push(body || (zh ? "（无正文）" : "(no content)"));
@@ -514,7 +524,7 @@ export default function AiAssistant({
     setError("");
     setInput("");
     const history = [...messages, { role: "user" as const, content }];
-    setMessages([...history, { role: "assistant", content: "", reasoning: "" }]);
+    setMessages([...history, { role: "assistant", content: "", reasoning: "", assistantMode: mode }]);
     setPhase("loading");
 
     const ctrl = new AbortController();
@@ -523,33 +533,46 @@ export default function AiAssistant({
     let streamErr = "";
 
     try {
-      // —— 两段式第一段：轻量分类（需求类别 + 对话方向意图 + 学期意图）。失败静默回退 ——
-      // 高级档（强模型）跳过本段：不走 Flash 分类调用（避免其 429 等待卡住强档链路），
-      // 类别固定注入全量，方向识别交给 关键词兜底 + 会话延续 + 已修推断（下方解析链）。
+      // 本地路由只整理需求类别、方向、学期和助手能力，不调用模型、不消耗 API token。
       let category = "all";
       let passDirection: RecDirection | null = null;
       let semHint = "";
-      if (tier === "flash") {
-        try {
-          const cres = await fetch(`/vote/ai/classify`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: ctrl.signal,
-            body: JSON.stringify({ question: content, visitor_id: getVisitorId(), lang: zh ? "zh" : "en" }),
-          });
-          if (cres.ok) {
-            const cj = await cres.json();
-            if (cj && typeof cj.category === "string") category = cj.category;
-            if (cj?.direction === "aero" || cj?.direction === "soft" || cj?.direction === "ie") passDirection = cj.direction;
-            if (typeof cj?.semester === "string") semHint = cj.semester;
+      let routeResolved = false;
+      let routeTier: ModelTier = mode === "smart" ? "strong" : "flash"; // 旧服务端兼容回退
+      try {
+        const cres = await fetch(`/vote/ai/classify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            question: content,
+            visitor_id: getVisitorId(),
+            lang: zh ? "zh" : "en",
+            assistant_mode: mode,
+            history: history.slice(0, -1).slice(-6),
+          }),
+        });
+        if (cres.ok) {
+          const cj = await cres.json();
+          if (cj && typeof cj.category === "string") {
+            category = cj.category;
+            routeResolved = true;
           }
-        } catch {
-          /* 分类失败：按全量回退，不阻塞提问 */
+          if (cj?.direction === "aero" || cj?.direction === "soft" || cj?.direction === "ie") passDirection = cj.direction;
+          if (typeof cj?.semester === "string") semHint = cj.semester;
+          if (cj?.tier === "flash" || cj?.tier === "strong") routeTier = cj.tier;
         }
+      } catch {
+        /* 路由服务不可用时按用户模式回退，问题仍可发送 */
       }
+      setMessages((prev) => {
+        const next = prev.slice();
+        const last = next[next.length - 1];
+        if (last?.role === "assistant") next[next.length - 1] = { ...last, modelTier: routeTier, assistantMode: mode };
+        return next;
+      });
 
       // 方向解析：对话明示 > 问题原文关键词兜底 > 会话内已确认方向 > 已修"基础加强第二门"推断 > 无方向
-      // （会话内方向：上一次已确认过方向时延续，classify 偶发失败不再退回无方向的错误滚动）
       let dir: RecDirection | null = passDirection;
       if (!dir) dir = detectStatedDirection(content);
       if (!dir) dir = direction;
@@ -562,12 +585,13 @@ export default function AiAssistant({
       if (!targetSem && semValid) setTargetSem(semHint);
 
       // 方向化重建候选（推荐/规划类才附上下文与数据块；功能/查询类按规则忽略）
-      const ctxAllowed = includeCtx && ctxData && (category === "plan" || category === "all");
+      // 分类服务不可用时不把个人选课数据作为兜底内容发送；聊天接口仍会在服务端自行分流。
+      const ctxAllowed = routeResolved && includeCtx && ctxData && (category === "plan" || category === "all");
       const activeRec = ctxAllowed && ctxData
         ? buildRecContext(ctxData.history, ctxData.custom, effSem || undefined, currentSemester, dir ?? undefined, {
             preferNative: zh,
-            allowDirectionSwitch: tier === "strong",
-            maxItems: tier === "strong" ? REC_MAX_ITEMS_STRONG : 15,
+            allowDirectionSwitch: routeTier === "strong",
+            maxItems: routeTier === "strong" ? REC_MAX_ITEMS_STRONG : 15,
           })
         : null;
       const activeDeg = ctxAllowed ? degCtx : "";
@@ -580,8 +604,15 @@ export default function AiAssistant({
           visitor_id: getVisitorId(),
           lang: zh ? "zh" : "en",
           category,
-          tier,
-          context: ctxAllowed && ctxData ? [ctxData.text, activeRec?.text, activeDeg].filter(Boolean).join("\n\n") : "",
+          tier: routeTier,
+          assistant_mode: mode,
+          curriculum_version: getSchemeYear(),
+          device: mobile ? "mobile" : "pc",
+          context_blocks: {
+            user_data: ctxAllowed && ctxData ? ctxData.text : "",
+            recommendations: ctxAllowed ? activeRec?.text ?? "" : "",
+            degree_progress: ctxAllowed ? activeDeg : "",
+          },
           messages: history.slice(-MAX_HISTORY_MSGS).map((m) => ({ role: m.role, content: m.content })),
         }),
       });
@@ -618,9 +649,20 @@ export default function AiAssistant({
             const obj = JSON.parse(data);
             if (obj.error) {
               streamErr = obj.error;
+            } else if (obj.route && (obj.route.tier === "flash" || obj.route.tier === "strong")) {
+              routeTier = obj.route.tier;
+              setMessages((prev) => {
+                const next = prev.slice();
+                const last = next[next.length - 1];
+                if (last?.role === "assistant") next[next.length - 1] = { ...last, modelTier: routeTier, assistantMode: mode };
+                return next;
+              });
             } else if (obj.status === "wait") {
               // 上游限频重试中：显示等待动效
               setWaitInfo(typeof obj.waited === "number" ? obj.waited : 0);
+            } else if (obj.status === "fallback") {
+              setWaitInfo(null);
+              setToolHint(zh ? "标准助手繁忙，正在使用备用服务继续回答…" : "The Standard Assistant is busy; continuing with a backup service…");
             } else if (obj.status === "tool") {
               // 模型正在调用课程搜索工具：给用户进行时提示
               setToolHint(
@@ -694,40 +736,31 @@ export default function AiAssistant({
 
   const canSend = phase === "idle" && input.trim().length > 0;
 
-  // 限額提示文案（按当前档位显示对应限额：低级档次数 / 高级档有效对话与个人 token）
+  // 慧选模式可能走两种能力，分别显示常规答疑与深度规划额度。
   const quotaText = useMemo(() => {
     if (!quota || !quota.enabled) return null;
-    if (quota.token_exhausted) return zh ? "今日全站额度已用完，请明天再来" : "Site-wide daily quota exhausted, come back tomorrow";
-    if (quota.ip_exhausted) return zh ? "当前网络今日次数已达上限" : "Daily limit reached for this network";
-    if (tier === "strong" && quota.strong?.enabled) {
+    const standardText = quota.token_exhausted
+      ? (zh ? "常规答疑额度已用完" : "Standard Q&A quota exhausted")
+      : quota.ip_exhausted
+        ? (zh ? "常规答疑网络次数已达上限" : "Standard Q&A network limit reached")
+        : (zh ? `常规答疑 ${quota.used}/${quota.limit} 次` : `Standard Q&A ${quota.used}/${quota.limit}`);
+    if (mode === "smart" && quota.strong?.enabled) {
       const s = quota.strong;
-      // 百分比 = 使用量 / 当日限额量。对用户真正起约束作用的是个人限额（全局上限 × 个人占比），
-      // 故优先展示个人口径；个人不限额时退回全站口径（实测分母误用全站 600k 会显示 13% 的错误值）。
-      const gPct = s.tokens_cap > 0 ? Math.round((s.tokens_used / s.tokens_cap) * 100) : null;
-      const uPct = s.user_tokens_limit > 0 ? Math.round((s.user_tokens_used / s.user_tokens_limit) * 100) : null;
-      if (s.global_exhausted) {
-        return zh
-          ? `今日${tierLabel("strong", zh)}额度已用完（已用 ${gPct ?? "100+"}%），明天自动恢复`
-          : `${tierLabel("strong", zh)} quota exhausted (${gPct ?? "100+"}% used), resets tomorrow`;
-      }
-      if (s.user_exhausted) {
-        return zh
-          ? `今日${tierLabel("strong", zh)}个人额度已用完（已用 ${uPct ?? "100+"}%），明天自动恢复`
-          : `Your ${tierLabel("strong", zh)} quota is used up today (${uPct ?? "100+"}% used), resets tomorrow`;
-      }
-      if (uPct !== null) {
-        return zh ? `${tierLabel("strong", zh)}今日额度已用 ${uPct}%` : `${tierLabel("strong", zh)} quota: ${uPct}% used today`;
-      }
-      if (gPct !== null) {
-        return zh ? `${tierLabel("strong", zh)}今日全站额度已用 ${gPct}%` : `${tierLabel("strong", zh)} site-wide quota: ${gPct}% used today`;
-      }
-      if (s.limit_count > 0) {
-        return zh ? `${tierLabel("strong", zh)}今日已用 ${s.used_valid}/${s.limit_count} 次` : `${tierLabel("strong", zh)}: used ${s.used_valid}/${s.limit_count} today`;
-      }
-      return zh ? `${tierLabel("strong", zh)}今日已用 ${s.user_tokens_used}/${s.user_tokens_limit} token` : `${tierLabel("strong", zh)}: ${s.user_tokens_used}/${s.user_tokens_limit} tokens today`;
+      const planningText = s.global_exhausted || s.user_exhausted
+        ? (zh ? "深度规划额度已用完" : "Deep-planning quota exhausted")
+        : s.user_tokens_limit > 0
+          ? (zh
+            ? `深度规划 ${s.user_tokens_used}/${s.user_tokens_limit} token`
+            : `Deep planning ${s.user_tokens_used}/${s.user_tokens_limit} tokens`)
+          : s.limit_count > 0
+            ? (zh ? `深度规划 ${s.used_valid}/${s.limit_count} 次` : `Deep planning ${s.used_valid}/${s.limit_count}`)
+            : (zh ? `深度规划已用 ${s.user_tokens_used} token` : `Deep planning used ${s.user_tokens_used} tokens`);
+      return `${standardText} · ${planningText}`;
     }
+    if (quota.token_exhausted) return zh ? "今日 AI 额度已用完，请明天再来" : "Daily AI quota exhausted; come back tomorrow";
+    if (quota.ip_exhausted) return zh ? "当前网络今日次数已达上限" : "Daily limit reached for this network";
     return zh ? `今日已用 ${quota.used}/${quota.limit} 次` : `Used ${quota.used}/${quota.limit} today`;
-  }, [quota, zh, tier]);
+  }, [quota, zh, mode]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -760,20 +793,25 @@ export default function AiAssistant({
           {zh ? "使用声明" : "Terms"}
         </button>
         {quota?.strong?.enabled && (
-          /* 模型档位切换：服务端开启强模型档后出现；选择本地记忆 */
+          /* 用户选择助手模式；慧选模式内部会按问题类型路由。 */
           <div
             className={`flex overflow-hidden rounded-lg border text-xs ${isDark ? "border-white/20" : "border-gray-300"}`}
             role="group"
-            aria-label={zh ? "模型档位" : "Model tier"}
+            aria-label={zh ? "助手模式" : "Assistant mode"}
           >
-            {(["flash", "strong"] as ModelTier[]).map((t) => (
+            {([
+              { mode: "standard" as const, tier: "flash" as const },
+              { mode: "smart" as const, tier: "strong" as const },
+            ]).map(({ mode: option, tier: labelTier }) => (
               <button
-                key={t}
-                onClick={() => setTier(t)}
+                key={option}
+                onClick={() => setMode(option)}
                 disabled={phase !== "idle"}
-                title={t === "flash" ? quota?.models?.flash : quota?.models?.strong || ""}
+                title={option === "standard"
+                  ? (zh ? "适合查询网站使用方法、课程事实和明确问题" : "For site guidance, course facts, and clearly scoped questions")
+                  : (zh ? "自动分流常规问答与个性化规划" : "Automatically routes routine questions and personalized planning")}
                 className={`cursor-pointer px-2.5 py-1 font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
-                  tier === t
+                  mode === option
                     ? isDark
                       ? "bg-blue-600/80 text-white"
                       : "bg-blue-600 text-white"
@@ -782,10 +820,17 @@ export default function AiAssistant({
                       : "text-gray-700 hover:bg-gray-50"
                 }`}
               >
-                {tierLabel(t, zh)}
+                {tierLabel(labelTier, zh)}
               </button>
             ))}
           </div>
+        )}
+        {quota?.strong?.enabled && (
+          <span className={`text-[11px] ${isDark ? "text-white/45" : "text-gray-500"}`}>
+            {mode === "smart"
+              ? (zh ? "常规问题使用标准问答，个性化规划使用深度分析。" : "Routine questions use standard Q&A; personalized planning uses deeper analysis.")
+              : (zh ? "适合查询网站使用方法、课程事实和明确问题。" : "For site guidance, course facts, and clearly scoped questions.")}
+          </span>
         )}
         {quotaText && (
           <span className={`ml-auto text-[11px] ${isDark ? "text-white/45" : "text-gray-400"}`}>{quotaText}</span>
@@ -1071,12 +1116,24 @@ export default function AiAssistant({
                     )}
                   </div>
                 )}
-                <div className="whitespace-pre-wrap break-words">
-                  {/* 弱模型档：回复完成后正文末尾追加免责声明（纯展示层，不进上下文） */}
-                  {m.role === "assistant" && tier === "flash" && m.content &&
-                  !(phase !== "idle" && isLast)
-                    ? `${m.content}\n\n${flashDisclaimer(zh)}`
-                    : m.content}
+                <div className="min-w-0 break-words">
+                  {m.role === "assistant" ? (
+                    <>
+                      {/* 仅渲染展示层的 Markdown；原始消息内容、提示词和模型输出均保持不变。 */}
+                      {m.content && (
+                        <AssistantMarkdown
+                          text={
+                            m.modelTier === "flash" && m.assistantMode === "standard" && !(phase !== "idle" && isLast)
+                              ? `${m.content}\n\n${flashDisclaimer(zh)}`
+                              : m.content
+                          }
+                          isDark={isDark}
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <div className="whitespace-pre-wrap">{m.content}</div>
+                  )}
                   {/* 等待/输出/结束三态：429 等待动效 → 流式光标 → 完成后光标消失 */}
                   {phase !== "idle" && isLast && m.role === "assistant" && (
                     m.content ? (
