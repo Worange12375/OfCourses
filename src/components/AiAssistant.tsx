@@ -938,7 +938,7 @@ export default function AiAssistant({
               {direction
                 ? zh
                   ? `已按「${directionLabel(direction)}」方向生成推荐`
-                  : `Recommendations tuned to ${directionLabel(direction)}`
+                  : `Recommendations tuned to ${directionLabel(direction, "en")}`
                 : zh
                   ? "未识别到方向（通用推荐）"
                   : "No direction detected (general)"}

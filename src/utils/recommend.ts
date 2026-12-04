@@ -265,7 +265,15 @@ export function inferDirection(history: History): RecDirection | null {
 }
 
 /** 方向中文标签（UI 提示用） */
-export function directionLabel(dir: RecDirection): string {
+export function directionLabel(dir: RecDirection, locale: "zh" | "en" = "zh"): string {
+  if (locale === "en") {
+    const englishLabels: Record<RecDirection, string> = {
+      aero: "Aerospace (Modules 1–3)",
+      soft: "Software and Computing (Modules 4–8)",
+      ie: "Industrial Engineering (Modules 9–13)",
+    };
+    return englishLabels[dir];
+  }
   return DIRECTION_META[dir].label;
 }
 
