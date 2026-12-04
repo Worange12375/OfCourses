@@ -210,8 +210,8 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
         } catch (e) {
             const detail = e instanceof Error ? e.message : "restore_failed";
             setRestoreNotice(zh
-                ? (detail === "invalid_cloud_backup" ? "文件不是有效的云端方案备份。" : "恢复未完成。请查看方案列表；如仅恢复了一部分，请不要重复导入，以免产生重复副本。")
-                : (detail === "invalid_cloud_backup" ? "This is not a valid cloud plan backup." : "Restore did not complete. Check the plan list; avoid importing again if some copies were already restored."));
+                ? (detail === "invalid_cloud_backup" ? "文件不是有效的云端方案导出文件。" : "恢复未完成。请查看方案列表；如仅恢复了一部分，请不要重复导入，以免产生重复副本。")
+                : (detail === "invalid_cloud_backup" ? "This is not a valid cloud plan export file." : "Restore did not complete. Check the plan list; avoid importing again if some copies were already restored."));
             await refreshSchemes().catch(() => undefined);
         } finally {
             setRestoreWorking(false);
@@ -415,10 +415,10 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
                             onClick={() => restoreInputRef.current?.click()}
                             className={`mt-2 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] ${isDark ? "border-white/10 text-white/65 hover:bg-white/5" : "border-gray-200 text-gray-600 hover:bg-gray-50"} ${restoreWorking ? "opacity-40" : ""}`}
                         >
-                            {restoreWorking ? (zh ? "正在恢复…" : "Restoring…") : (zh ? "从云端备份恢复方案" : "Restore from cloud backup")}
+                            {restoreWorking ? (zh ? "正在恢复…" : "Restoring…") : (zh ? "从导出文件恢复方案" : "Restore plans from exported file")}
                         </button>
                         <div className={`mt-1 text-[10px] ${isDark ? "text-white/35" : "text-gray-400"}`}>
-                            {zh ? "恢复会为每套方案创建副本，不覆盖现有方案。" : "Restoring creates copies and does not replace existing plans."}
+                            {zh ? "选择此前导出的云端方案 JSON 文件。恢复会为每套方案创建副本，不覆盖现有方案。" : "Select a cloud plan JSON file you exported earlier. Each plan is restored as a copy; existing plans are not replaced."}
                         </div>
                         {restoreNotice && <div className={`mt-1 text-[10px] ${restoreNotice.startsWith(zh ? "已恢复" : "Restored") ? (isDark ? "text-blue-300" : "text-blue-700") : "text-red-400"}`}>{restoreNotice}</div>}
                         {/* 新建空白方案 */}
@@ -457,8 +457,8 @@ export const SchemeManageModal = ({open, onClose, onExport, mobile, importPrevie
                                 </div>
                                 <p className="mb-2 mt-1">
                                     {zh
-                                        ? "撤回后，服务器会删除此账号下的全部云端方案，并停止云端同步；账号登录和本机工作台数据不受影响。服务器备份情况尚未确认，请自行保存导出的文件。之后重新启用云端方案时，可以从该文件恢复方案副本。"
-                                        : "Withdrawing deletes every cloud plan for this account and stops cloud sync. Your account and this browser's workspace remain. Server backup availability has not been confirmed, so keep the exported file. You can restore plan copies from it after enabling cloud plans again."}
+                                        ? "撤回后，本站会删除服务器上该账号的全部云端方案数据并停止同步；账号和本机工作台数据会保留。以后重新启用云端方案时，可以从此前导出的文件恢复方案副本。"
+                                        : "Withdrawing deletes all cloud plan data for your account from the server and stops syncing. Your account and this browser's Workspace data remain. If you enable cloud plans again later, you can restore plan copies from the file you exported."}
                                 </p>
                                 <button
                                     onClick={handleExportCloudBackup}
