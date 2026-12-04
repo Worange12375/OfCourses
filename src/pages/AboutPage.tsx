@@ -88,6 +88,26 @@ export const AboutPage = ({mobile}: AboutPageProps) => {
                 </p>
             </div>
 
+            {/* Developer website */}
+            <a
+                href="https://myblog.worangelab.cn/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex w-full max-w-3xl items-center justify-between gap-4 rounded-xl p-6 no-underline transition-colors duration-300 ${
+                    isDark ? "bg-white/5 hover:bg-white/10" : "bg-white shadow-sm hover:bg-gray-50"
+                }`}
+            >
+                <div>
+                    <h2 className={`m-0 text-xl font-semibold ${isDark ? "text-white/90" : "text-gray-800"}`}>
+                        {isZh ? "开发者个人网站" : "Developer’s Website"}
+                    </h2>
+                    <p className={`mb-0 mt-2 text-sm ${isDark ? "text-white/55" : "text-gray-500"}`}>
+                        myblog.worangelab.cn
+                    </p>
+                </div>
+                <span className={`shrink-0 text-xl ${isDark ? "text-blue-300" : "text-blue-600"}`} aria-hidden="true">↗</span>
+            </a>
+
             {/* Problem Feedback */}
             <div className={`w-full max-w-3xl rounded-xl p-6 transition-colors duration-300 ${
                 isDark ? "bg-white/5" : "bg-white shadow-sm"
